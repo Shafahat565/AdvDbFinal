@@ -1,0 +1,21 @@
+{
+  "name": "chainvault-finops",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MERN-stack FinOps best-practice checker on a tamper-evident MongoDB database (CSC316 Advance Database Systems)",
+  "main": "server/app.js",
+  "scripts": {
+    "build": "esbuild client/main.jsx --bundle --minify --outfile=server/public/app.js --loader:.js=jsx --define:process.env.NODE_ENV=\\\"production\\\"",
+    "start": "node server/app.js",
+    "witness": "node witness/witnessServer.js --port 9100",
+    "test": "node --test test/*.test.js",
+    "demo": "node scripts/demo.js --pause",
+    "demo:fake": "node scripts/demo.js --fake",
+    "labs:demo": "node scripts/labConceptsDemo.js",
+    "labs:demo:fake": "node scripts/labConceptsDemo.js --fake",
+    "dev:fake": "node test/devServer.js"
+  },
+  "dependencies": { "express": "^4.19.2", "mongodb": "^6.8.0" },
+  "devDependencies": { "esbuild": "^0.23.0", "react": "^18.3.1", "react-dom": "^18.3.1" },
+  "engines": { "node": ">=18" }
+}

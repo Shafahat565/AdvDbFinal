@@ -1,0 +1,5 @@
+node_modules/
+mongo-data/
+witness_data/
+backups/
+.env
