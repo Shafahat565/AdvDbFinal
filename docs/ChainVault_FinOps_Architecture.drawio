@@ -1,0 +1,135 @@
+<mxfile host="app.diagrams.net" modified="2026-12-21T15:20:00.000Z" agent="ChainVault-FinOps" version="24.7.17" type="device">
+  <diagram id="chainvault-arch-v2" name="ChainVault FinOps Full Architecture">
+    <mxGraphModel dx="1420" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="920" math="0" shadow="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="title" value="ChainVault FinOps — Full Enterprise Architecture (MERN + 4-Node MongoDB Replica Set + Witness + Live Free APIs)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1F3A5F;strokeColor=#0F172A;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="1340" height="46" as="geometry" />
+        </mxCell>
+
+        <!-- Layer 1: Client SPA -->
+        <mxCell id="grp_client" value="1. Presentation Layer — React 18 SPA (Docker Desktop Rail + GitHub Cards + MS Teams Topbar)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#EEF2FF;strokeColor=#5B5FC7;fontColor=#1F2328;fontStyle=1;rounded=1;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="30" y="85" width="1340" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_dash" value="Dashboard &amp; Costs&#xa;Gauge, Stacked, Line, $lookup" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B5FC7;fontSize=11;fontStyle=1;" vertex="1" parent="grp_client">
+          <mxGeometry x="20" y="42" width="195" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_offers" value="Cloud Offers (LIVE)&#xa;Free API Sync + Offers CRUD&#xa;Live FX Switcher (USD/PKR/EUR)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#0D9488;fontSize=11;fontStyle=1;" vertex="1" parent="grp_client">
+          <mxGeometry x="235" y="42" width="225" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_labs" value="Resources &amp; MongoDB Labs&#xa;1-Click Lab 1-11 Query Presets&#xa;Resources, Policies, OCC CRUD" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontSize=11;fontStyle=1;" vertex="1" parent="grp_client">
+          <mxGeometry x="480" y="42" width="225" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_find" value="Findings &amp; Hash History&#xa;8 FinOps Rules + Export CSV&#xa;SHA-256 Chain Inspector" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5B5FC7;fontSize=11;fontStyle=1;" vertex="1" parent="grp_client">
+          <mxGeometry x="725" y="42" width="195" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_int" value="Integrity, Proofs &amp; Alerts&#xa;Layer 1+2 Verify, Merkle Proof&#xa;Backup &amp; Surgical Recovery" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#CF222E;fontSize=11;fontStyle=1;" vertex="1" parent="grp_client">
+          <mxGeometry x="940" y="42" width="205" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_qbox" value="Live mongosh Query Box&#xa;Copy Exact Query Behind&#xa;Every Button &amp; Filter" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0D1117;strokeColor=#30363D;fontColor=#7EE787;fontSize=11;fontStyle=1;" vertex="1" parent="grp_client">
+          <mxGeometry x="1165" y="42" width="155" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Layer 2: Node.js + Express Backend -->
+        <mxCell id="grp_server" value="2. Application &amp; Security Layer — Node.js + Express (server/app.js + server/api.js)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#1A7F37;fontColor=#1F2328;fontStyle=1;rounded=1;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="30" y="225" width="970" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="srv_auth" value="Auth, CSRF &amp; RBAC Gate&#xa;HMAC Cookie + X-CSRF-Token&#xa;Roles: admin | analyst | reviewer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1A7F37;fontSize=11;fontStyle=1;" vertex="1" parent="grp_server">
+          <mxGeometry x="20" y="40" width="210" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="srv_finops" value="FinOps Engine&#xa;rules.js (8 rules), scanner.js (ACID Tx),&#xa;analytics.js ($group, $lookup)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D9488;fontSize=11;fontStyle=1;" vertex="1" parent="grp_server">
+          <mxGeometry x="250" y="40" width="225" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="srv_labs" value="CSC316 Labs &amp; CRUD Engine&#xa;labPatterns.js (Labs 1,3,4,5,10,11)&#xa;Resources, Policies, OCC, Buckets" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontSize=11;fontStyle=1;" vertex="1" parent="grp_server">
+          <mxGeometry x="495" y="40" width="225" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="srv_live" value="Live Free API Connector&#xa;liveFeeds.js (Azure Prices,&#xa;FX Rates, GitHub Releases)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#0D9488;fontSize=11;fontStyle=1;" vertex="1" parent="grp_server">
+          <mxGeometry x="740" y="40" width="210" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="srv_ledger" value="Ledger &amp; Schema Core&#xa;ledger.js (Layer 1 Hash Chain)&#xa;hashing.js (SHA-256 + Merkle)&#xa;schema.js ($jsonSchema + Indexes)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1F3A5F;fontSize=11;fontStyle=1;" vertex="1" parent="grp_server">
+          <mxGeometry x="20" y="116" width="295" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="srv_integ" value="Integrity, Sealer &amp; Recovery Core&#xa;sealer.js (Minute Merkle Batches) · verifier.js (L1+L2)&#xa;backup.js (SHA-256 Manifest) · recovery.js (Surgical)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#CF222E;fontSize=11;fontStyle=1;" vertex="1" parent="grp_server">
+          <mxGeometry x="335" y="116" width="355" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="srv_store" value="Store (server/db.js)&#xa;w: 'majority' / readConcern: 'majority'&#xa;Snapshot Multi-Doc Transactions" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0E7FF;strokeColor=#4338CA;fontSize=11;fontStyle=1;" vertex="1" parent="grp_server">
+          <mxGeometry x="710" y="116" width="240" height="62" as="geometry" />
+        </mxCell>
+
+        <!-- External Free Public APIs -->
+        <mxCell id="grp_ext" value="External Free Public APIs (Zero API Key)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#0D9488;fontColor=#1F2328;fontStyle=1;rounded=1;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="1025" y="225" width="345" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_az" value="Microsoft Azure Retail Prices API&#xa;prices.azure.com/api/retail/prices&#xa;(Live VM &amp; Spot Pricing Offers)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D9488;fontSize=11;fontStyle=1;" vertex="1" parent="grp_ext">
+          <mxGeometry x="18" y="38" width="308" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_fx" value="Open Exchange Rates Free API&#xa;open.er-api.com/v6/latest/USD (PKR/EUR/GBP/AED)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D9488;fontSize=11;fontStyle=1;" vertex="1" parent="grp_ext">
+          <mxGeometry x="18" y="90" width="308" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="ext_gh" value="GitHub Public Releases API&#xa;api.github.com/repos/mongodb|docker (Latest Releases)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0D9488;fontSize=11;fontStyle=1;" vertex="1" parent="grp_ext">
+          <mxGeometry x="18" y="138" width="308" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- Layer 3: 4-Node MongoDB Replica Set -->
+        <mxCell id="grp_mongo" value="3. Data &amp; Replication Layer — MongoDB 6.0+ Replica Set rs0 (15 Collections, CP for Ledger/Budgets, AP Option for Analytics)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;fontColor=#1F2328;fontStyle=1;rounded=1;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="30" y="445" width="970" height="235" as="geometry" />
+        </mxCell>
+        <mxCell id="m_p" value="PRIMARY (:27017)&#xa;votes: 1 | priority: 2&#xa;Accepts All Writes + Oplog" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#1D4ED8;fontSize=11;fontStyle=1;" vertex="1" parent="grp_mongo">
+          <mxGeometry x="25" y="42" width="210" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="m_s1" value="SECONDARY (:27018)&#xa;votes: 1 | priority: 1&#xa;Async Oplog + secondaryPreferred" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B82F6;fontSize=11;fontStyle=1;" vertex="1" parent="grp_mongo">
+          <mxGeometry x="265" y="42" width="210" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="m_s2" value="SECONDARY (:27019)&#xa;votes: 1 | priority: 1&#xa;Failover Voter (Majority = 2/3)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B82F6;fontSize=11;fontStyle=1;" vertex="1" parent="grp_mongo">
+          <mxGeometry x="505" y="42" width="205" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="m_del" value="HIDDEN DELAYED (:27020)&#xa;votes: 0 | priority: 0 | 120s lag&#xa;Time-Machine for Surgical Recovery" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontSize=11;fontStyle=1;" vertex="1" parent="grp_mongo">
+          <mxGeometry x="740" y="42" width="210" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="m_cols" value="15 MongoDB Collections:&#xa;• Core FinOps: resources (1:1 ownerProfile, complianceTags, checkHistory), cost_items (1:N), budgets (OCC version + availableReserve), cloud_offers (Live APIs)&#xa;• Lab 4 &amp; 5 Patterns: finops_policies + policy_assignments (M:N E11000), metric_buckets (Bucket cap=5), project_stats (Computed pipeline), dashboard_views (Subset Top-5)&#xa;• Integrity &amp; Security: events (Layer 1 Hash Chain), batches (Merkle Roots), receipts (Witness HMAC), findings_current, alerts, quarantine, users, maintenance" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1D4ED8;fontSize=10.5;align=left;spacingLeft=10;" vertex="1" parent="grp_mongo">
+          <mxGeometry x="25" y="128" width="925" height="92" as="geometry" />
+        </mxCell>
+
+        <!-- Layer 4: Independent Trust Anchor & Background Workers -->
+        <mxCell id="grp_trust" value="4. External Trust Anchor &amp; Workers" style="swimlane;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#CF222E;fontColor=#1F2328;fontStyle=1;rounded=1;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="1025" y="445" width="345" height="235" as="geometry" />
+        </mxCell>
+        <mxCell id="t_wit" value="Independent Witness Server (:9100)&#xa;witness/witnessServer.js (Zero Deps)&#xa;Append-Only Disk Anchor + 409 Immutability&#xa;Returns Signed HMAC-SHA256 Receipts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CF222E;fontSize=11;fontStyle=1;" vertex="1" parent="grp_trust">
+          <mxGeometry x="18" y="40" width="308" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="t_mon" value="Change-Stream Monitor (runMonitor.js)&#xa;Watches events -> Critical Alert on update/delete" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D97706;fontSize=11;fontStyle=1;" vertex="1" parent="grp_trust">
+          <mxGeometry x="18" y="120" width="308" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="t_bak" value="Verified JSON Backups (backups/)&#xa;SHA-256 Manifest Checked Before Recovery" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#1A7F37;fontSize=11;fontStyle=1;" vertex="1" parent="grp_trust">
+          <mxGeometry x="18" y="176" width="308" height="44" as="geometry" />
+        </mxCell>
+
+        <!-- Connectors -->
+        <mxCell id="e1" edge="1" parent="1" source="grp_client" target="grp_server" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;strokeColor=#5B5FC7;endArrow=block;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="srv_live" target="grp_ext" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;strokeColor=#0D9488;endArrow=block;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="srv_store" target="m_p" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;strokeColor=#1D4ED8;endArrow=block;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="srv_integ" target="t_wit" style="edgeStyle=orthogonalEdgeStyle;strokeWidth=2;strokeColor=#CF222E;endArrow=block;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="grp_mongo" source="m_p" target="m_s1" style="strokeWidth=1.5;strokeColor=#3B82F6;endArrow=block;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="grp_mongo" source="m_s1" target="m_s2" style="strokeWidth=1.5;strokeColor=#3B82F6;endArrow=block;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="grp_mongo" source="m_s2" target="m_del" style="strokeWidth=1.5;strokeColor=#D97706;dashed=1;endArrow=block;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

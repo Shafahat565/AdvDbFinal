@@ -159,3 +159,77 @@ test('Lab 11 & API dispatch: Cluster/CAP endpoint and RBAC/CSRF protection on ne
     assert.equal(conflict.status, 409);
   } finally { await w.close(); }
 });
+
+test('Live Free-API Cloud Offers & Dynamic CRUD (sync, create, update, bookmark, apply, delete, E11000)', async () => {
+  const { store } = await newStore();
+  const liveFeeds = require('../server/finops/liveFeeds');
+  // Mocked free APIs so tests are 100% deterministic offline
+  const mockFetcher = async (url) => {
+    if (url.includes('open.er-api.com')) return { rates: { PKR: 277.5, EUR: 0.93, GBP: 0.79, AED: 3.67 } };
+    if (url.includes('prices.azure.com')) return { Items: [{ armSkuName: 'Standard_B2s', skuName: 'B2s Spot', meterName: 'B2s Spot', productName: 'Virtual Machines BS Series', armRegionName: 'eastus', retailPrice: 0.02, type: 'Consumption' }] };
+    if (url.includes('api.github.com')) return { tag_name: 'v8.0.0', published_at: '2026-12-01T00:00:00Z', html_url: 'https://github.com/mongodb/mongo' };
+    throw new Error('unexpected url');
+  };
+
+  const synced = await liveFeeds.syncLiveOffers(store, 'demo-co', { customFetcher: mockFetcher });
+  assert.equal(synced.synced, 1);
+  assert.equal(synced.fx.rates.PKR, 277.5);
+  assert.equal(synced.releases.length, 2);
+
+  // Create custom offer + E11000 duplicate check
+  const created = await liveFeeds.createOffer(store, 'demo-co', { offerId: 'AWS-RI-1', provider: 'AWS', category: 'Commitment', skuName: 't4g.medium 1-Yr RI', monthlyUSD: 18.5, discountPct: 40 });
+  assert.equal(created.offer.offerId, 'AWS-RI-1');
+  await assert.rejects(() => liveFeeds.createOffer(store, 'demo-co', { offerId: 'AWS-RI-1', skuName: 'dup', monthlyUSD: 10 }), { status: 409 });
+
+  // Update (bookmark + apply + price)
+  const patched = await liveFeeds.updateOffer(store, 'demo-co', 'AWS-RI-1', { bookmarked: true, status: 'Applied', monthlyUSD: 16.0 });
+  assert.equal(patched.offer.bookmarked, true);
+  assert.equal(patched.offer.status, 'Applied');
+  assert.equal(patched.offer.monthlyUSD, 16);
+
+  // Filter & stats
+  const listed = await liveFeeds.listOffers(store, 'demo-co', { bookmarked: 'true' });
+  assert.equal(listed.offers.length, 1);
+  assert.equal(listed.stats.applied, 1);
+
+  // Delete
+  const del = await liveFeeds.deleteOffer(store, 'demo-co', 'AWS-RI-1');
+  assert.equal(del.deletedCount, 1);
+});
+
+test('Dynamic Resource Full Update (PATCH /api/resources/:id) via dot-notation $set', async () => {
+  const { store } = await newStore();
+  await datagen.generate(store, 'demo-co');
+  const up = await lab.updateResourceFull(store, 'demo-co', 'vm-dev-01', { env: 'stage', region: 'eu-west-1', avgCpu7d: 42, scheduleOff: true });
+  assert.equal(up.modifiedCount, 1);
+  assert.equal(up.resource.tags.env, 'stage');
+  assert.equal(up.resource.tags.owner, 'web-team'); // sibling tag preserved!
+  assert.equal(up.resource.ownerProfile.region, 'eu-west-1');
+  assert.equal(up.resource.avgCpu7d, 42);
+  assert.equal(up.resource.scheduleOff, true);
+});
+
+test('Full FinOps Policies CRUD (create, update, assign, unassign, delete cascade) & Reserve Top-Up', async () => {
+  const { store } = await newStore();
+  await datagen.generate(store, 'demo-co');
+
+  const p = await lab.createPolicy(store, { policyCode: 'POL-GPU', title: 'GPU Idle Shutdown', stage: 'Optimize', targetSavingPct: 70 });
+  assert.equal(p.policy.policyCode, 'POL-GPU');
+  await assert.rejects(() => lab.createPolicy(store, { policyCode: 'POL-GPU', title: 'Dup' }), { status: 409 });
+
+  const pu = await lab.updatePolicy(store, 'POL-GPU', { title: 'GPU Night Shutdown', targetSavingPct: 60 });
+  assert.equal(pu.policy.title, 'GPU Night Shutdown');
+  assert.equal(pu.policy.targetSavingPct, 60);
+
+  await lab.assignPolicy(store, { resourceId: 'web-prod-1', policyCode: 'POL-GPU', quarter: '2026-Q4' }, 'admin');
+  const un = await lab.unassignPolicy(store, { resourceId: 'web-prod-1', policyCode: 'POL-GPU', quarter: '2026-Q4' });
+  assert.equal(un.deletedCount, 1);
+
+  await lab.assignPolicy(store, { resourceId: 'web-prod-2', policyCode: 'POL-GPU', quarter: '2026-Q4' }, 'admin');
+  const del = await lab.deletePolicy(store, 'POL-GPU');
+  assert.equal(del.deletedCount, 1);
+  assert.equal(del.unlinkedAssignments, 1);
+
+  const top = await lab.topUpBudgetReserve(store, 'demo-co', { amount: 250 });
+  assert.equal(top.budget.availableReserve, 600); // 350 + 250
+});

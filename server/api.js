@@ -6,7 +6,7 @@ const clock = require('./clock');
 const { checkPassword } = require('./schema');
 const { sign, verify } = require('./auth');
 const { history, verifyChains } = require('./ledger');
-const analytics = require('./finops/analytics'), datagen = require('./finops/datagen'), scanner = require('./finops/scanner'), rules = require('./finops/rules'), lab = require('./finops/labPatterns');
+const analytics = require('./finops/analytics'), datagen = require('./finops/datagen'), scanner = require('./finops/scanner'), rules = require('./finops/rules'), lab = require('./finops/labPatterns'), liveFeeds = require('./finops/liveFeeds');
 const sealer = require('./integrity/sealer'), verifier = require('./integrity/verifier'), backup = require('./integrity/backup'), recovery = require('./integrity/recovery');
 
 const ROLE_CAN = { load: ['analyst', 'admin'], fix1: ['analyst', 'admin'], fix2: ['analyst', 'admin'], scan: ['analyst', 'admin'], seal: ['analyst', 'admin'],
@@ -84,13 +84,21 @@ const routes = {
   async 'POST /api/resources/cleanup/preview'(ctx, req) { return ok(await lab.previewCleanup(ctx.store, ctx.project, req.body || {})); },
   async 'POST /api/resources/cleanup/execute'(ctx, req) { return ok(await lab.executeCleanup(ctx.store, ctx.project, req.body || {})); },
   async 'GET /api/policies'(ctx) { return ok(await lab.listPolicies(ctx.store)); },
+  async 'POST /api/policies'(ctx, req) { return ok(await lab.createPolicy(ctx.store, req.body || {})); },
   async 'POST /api/policies/assign'(ctx, req, me) { return ok(await lab.assignPolicy(ctx.store, req.body || {}, me.name)); },
+  async 'POST /api/policies/unassign'(ctx, req) { return ok(await lab.unassignPolicy(ctx.store, req.body || {})); },
   async 'GET /api/patterns'(ctx) { return ok(await lab.getPatternsSummary(ctx.store, ctx.project)); },
   async 'POST /api/metrics'(ctx, req) { return ok(await lab.recordMetricReading(ctx.store, req.body || {})); },
   async 'GET /api/budgets'(ctx) { return ok({ budget: await ctx.store.budgets.findOne({ project: ctx.project }, { projection: { _id: 0 } }) }); },
   async 'POST /api/budgets/allocate'(ctx, req) { return ok(await lab.allocateBudgetReserve(ctx.store, ctx.project, req.body || {})); },
+  async 'POST /api/budgets/topup'(ctx, req) { return ok(await lab.topUpBudgetReserve(ctx.store, ctx.project, req.body || {})); },
   async 'PATCH /api/budgets'(ctx, req) { return ok(await lab.updateBudgetOCC(ctx.store, ctx.project, req.body || {})); },
   async 'GET /api/cluster'(ctx, req) { return ok(await lab.clusterInfo(ctx.store, ctx.project, req.query.readPref)); },
+  // ─── Live Free-API Cloud Offers & FX Rates ───
+  async 'GET /api/fx'() { return ok(await liveFeeds.fetchLiveRates()); },
+  async 'GET /api/offers'(ctx, req) { return ok(await liveFeeds.listOffers(ctx.store, ctx.project, req.query)); },
+  async 'POST /api/offers/sync'(ctx) { return ok(await liveFeeds.syncLiveOffers(ctx.store, ctx.project)); },
+  async 'POST /api/offers'(ctx, req) { return ok(await liveFeeds.createOffer(ctx.store, ctx.project, req.body || {})); },
 };
 
 async function doAction(ctx, name, me) {
@@ -132,8 +140,15 @@ async function dispatch(ctx, req) {
     }
     const pm = path.match(/^\/api\/resources\/([^/]+)\/profile$/);
     if (method === 'PATCH' && pm) return ok(await lab.updateOwnerProfile(ctx.store, ctx.project, decodeURIComponent(pm[1]), req.body || {}));
-    const dm = path.match(/^\/api\/resources\/([^/]+)$/);
-    if (method === 'DELETE' && dm) return ok(await lab.deleteResource(ctx.store, ctx.project, decodeURIComponent(dm[1])));
+    const rm = path.match(/^\/api\/resources\/([^/]+)$/);
+    if (method === 'PATCH' && rm) return ok(await lab.updateResourceFull(ctx.store, ctx.project, decodeURIComponent(rm[1]), req.body || {}));
+    if (method === 'DELETE' && rm) return ok(await lab.deleteResource(ctx.store, ctx.project, decodeURIComponent(rm[1])));
+    const polm = path.match(/^\/api\/policies\/([^/]+)$/);
+    if (method === 'PATCH' && polm) return ok(await lab.updatePolicy(ctx.store, decodeURIComponent(polm[1]), req.body || {}));
+    if (method === 'DELETE' && polm) return ok(await lab.deletePolicy(ctx.store, decodeURIComponent(polm[1])));
+    const om = path.match(/^\/api\/offers\/([^/]+)$/);
+    if (method === 'PATCH' && om) return ok(await liveFeeds.updateOffer(ctx.store, ctx.project, decodeURIComponent(om[1]), req.body || {}));
+    if (method === 'DELETE' && om) return ok(await liveFeeds.deleteOffer(ctx.store, ctx.project, decodeURIComponent(om[1])));
     const h = routes[`${method} ${path}`];
     return h ? await h(ctx, req, me) : err(404, 'not found');
   } catch (e) { return { status: e.status || 500, body: { error: e.message, ...(e.querySpec ? { querySpec: e.querySpec } : {}), ...(e.current ? { current: e.current } : {}), ...(e.budget ? { budget: e.budget } : {}) } }; }

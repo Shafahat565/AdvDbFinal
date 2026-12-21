@@ -8,6 +8,15 @@ const short = (h, n = 8) => (h && h.length > n ? h.slice(0, n) + '…' : h || ''
 export const go = (hash) => { window.location.hash = hash; };
 const Sev = ({ v }) => <span className={`pill ${v}`}>{v}</span>;
 
+function exportCsv(filename, headers, rows) {
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = filename;
+  a.click();
+}
+
 // Run an API call whenever `key` changes; show a loading state until data arrives.
 function useData(path, key) {
   const [data, setData] = useState(null), [error, setError] = useState('');
@@ -25,13 +34,18 @@ export function Controls({ me, items, run }) {
 export function Login({ onLogin }) {
   const [u, setU] = useState(''), [p, setP] = useState(''), [err, setErr] = useState('');
   const submit = async (e) => { e.preventDefault(); try { onLogin(await api('/api/login', { method: 'POST', body: { username: u, password: p } })); } catch (x) { setErr(x.message); } };
-  return (<div className="card login"><h1>ChainVault FinOps</h1><p className="muted">Sign in to continue</p>{err && <div className="flash error">{err}</div>}
+  return (<div className="login-wrap"><div className="card login">
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+      <div className="rail-logo">CV</div>
+      <div><h1 style={{ margin: 0, fontSize: 19 }}>ChainVault FinOps</h1><div className="muted">Tamper-Evident Cloud Cost Workspace</div></div>
+    </div>
+    {err && <div className="flash error">{err}</div>}
     <form onSubmit={submit}><label>Username</label><input value={u} onChange={(e) => setU(e.target.value)} autoFocus /><label>Password</label>
-      <input type="password" value={p} onChange={(e) => setP(e.target.value)} /><button className="navy" type="submit">Sign in</button></form>
-    <p className="muted" style={{ marginTop: 14 }}>Demo accounts: analyst / analyst123, reviewer / reviewer123, admin / admin123</p></div>);
+      <input type="password" value={p} onChange={(e) => setP(e.target.value)} /><button className="navy" style={{ width: '100%', justifyContent: 'center', padding: 9 }} type="submit">Sign in</button></form>
+    <p className="muted" style={{ marginTop: 14, marginBottom: 0 }}>Demo accounts: <code>analyst / analyst123</code>, <code>reviewer / reviewer123</code>, <code>admin / admin123</code></p></div></div>);
 }
 
-export function Dashboard({ me, run, key_ }) {
+export function Dashboard({ me, run, key_, fmtMoney = money }) {
   const [d, error] = useData('/api/dashboard', key_); if (!d) return <Loading error={error} />;
   const { last, budget, coverage, top, verify, trend, titles } = d;
   return (<><h1>Dashboard</h1><p className="muted sub">Project <b>{me.project}</b>{last && <> · latest scan #{last.scanNo} at {tm(last.ts)} UTC</>}</p>
@@ -41,14 +55,14 @@ export function Dashboard({ me, run, key_ }) {
     {!last ? <div className="card"><h2>No scan yet</h2><p>Load the demo data, then run a scan.</p><Controls me={me} run={run} items={['load', 'scan', 'fix1', 'fix2', 'seal']} /></div> : <>
       <div className="grid kpis">
         <div className="card" style={{ textAlign: 'center' }}><Gauge score={last.score} /><div className="l muted">FinOps health score</div></div>
-        <div className="card kpi"><div className="l">Spend this month</div><div className={`v ${budget.variancePct > 0 ? 'red' : 'green'}`}>{money(budget.spent)}</div><div className="l">forecast {money(budget.forecast)} vs budget {money(budget.budget)} ({budget.variancePct > 0 ? '+' : ''}{Math.round(budget.variancePct)} %)</div></div>
-        <div className="card kpi"><div className="l">Potential saving</div><div className="v green">{money(last.estimatedMonthlySaving)}</div><div className="l">per month (estimate)</div></div>
+        <div className="card kpi"><div className="l">Spend this month</div><div className={`v ${budget.variancePct > 0 ? 'red' : 'green'}`}>{fmtMoney(budget.spent)}</div><div className="l">forecast {fmtMoney(budget.forecast)} vs budget {fmtMoney(budget.budget)} ({budget.variancePct > 0 ? '+' : ''}{Math.round(budget.variancePct)} %)</div></div>
+        <div className="card kpi"><div className="l">Potential saving</div><div className="v green">{fmtMoney(last.estimatedMonthlySaving)}</div><div className="l">per month (estimate)</div></div>
         <div className="card kpi"><div className="l">Tag coverage</div><div className={`v ${coverage >= 90 ? 'green' : 'orange'}`}>{coverage} %</div><div className="l">goal: 90 % or more</div></div>
         <div className="card kpi"><div className="l">Open findings</div><div className="v navy">{last.open}</div><div className="l">{last.bySeverity.High} high · {last.bySeverity.Medium} medium · {last.bySeverity.Low} low</div></div></div>
       <div className="grid two" style={{ marginTop: 14 }}>
         <div className="card"><h2>Score of the last scans</h2><Bars data={trend} /></div>
         <div className="card"><h2>Fix these first</h2><table><thead><tr><th>Rule</th><th>Resource</th><th>Severity</th><th>Saving / mo</th></tr></thead><tbody>
-          {top.map((f) => <tr key={f.recordId}><td><a href={`#/history?record=${encodeURIComponent(f.recordId)}`}>{f.rule}</a></td><td>{f.resource}<div className="muted">{titles[f.rule]}</div></td><td><Sev v={f.severity} /></td><td>{f.monthlySaving ? money(f.monthlySaving) : '-'}</td></tr>)}</tbody></table>
+          {top.map((f) => <tr key={f.recordId}><td><a href={`#/history?record=${encodeURIComponent(f.recordId)}`}>{f.rule}</a></td><td>{f.resource}<div className="muted">{titles[f.rule]}</div></td><td><Sev v={f.severity} /></td><td>{f.monthlySaving ? fmtMoney(f.monthlySaving) : '-'}</td></tr>)}</tbody></table>
           <p style={{ margin: '10px 0 0' }}><a href="#/findings">All findings →</a></p></div></div>
       <div className="card" style={{ marginTop: 14 }}><h2>Demo controls</h2><Controls me={me} run={run} items={['load', 'scan', 'fix1', 'fix2', 'seal']} />
         <p className="muted" style={{ margin: '8px 0 0' }}>Typical order: load → scan → apply fixes → scan again → seal → open Integrity and verify.</p></div></>}</>);
@@ -58,7 +72,10 @@ export function Findings({ query, key_ }) {
   const stage = query.stage || '', status = query.status || 'OPEN';
   const [d, error] = useData('/api/findings' + qs({ stage, status }), key_); if (!d) return <Loading error={error} />;
   const chip = (label, s, st) => <a key={label} href={`#/findings${qs({ stage: s, status: st })}`} className={(s === stage && st === status) || (label.startsWith('All') && !stage && st === status) ? 'on' : ''}>{label}</a>;
-  return (<><h1>Findings</h1><p className="muted sub">Current state of every rule failure (the <code>findings_current</code> cache, rebuilt from the ledger).</p>
+  return (<><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+    <div><h1>Findings</h1><p className="muted sub">Current state of every rule failure (the <code>findings_current</code> cache, rebuilt from the ledger).</p></div>
+    {d.rows.length > 0 && <button className="ghost sm" onClick={() => exportCsv('chainvault-findings.csv', ['Rule', 'Stage', 'Severity', 'Resource', 'Detail', 'MonthlySavingUSD', 'Status'], d.rows.map((f) => [f.rule, f.stage, f.severity, f.resource, f.detail, f.monthlySaving || 0, f.status]))}>⬇ Export CSV</button>}
+  </div>
     <div className="chips" style={{ marginBottom: 12 }}>{chip(`All ${d.totalOpen}`, '', status)}{['Inform', 'Optimize', 'Operate'].map((s) => chip(`${s} ${d.counts[s]}`, s, status))}
       <a href={`#/findings${qs({ stage, status: 'OPEN' })}`} className={status === 'OPEN' ? 'on' : ''}>Open</a><a href={`#/findings${qs({ stage, status: 'ALL' })}`} className={status === 'ALL' ? 'on' : ''}>Open + fixed</a></div>
     <div className="card"><table><thead><tr><th>Rule</th><th>Check</th><th>Stage</th><th>Severity</th><th>Resource</th><th>Detail</th><th>Saving / mo</th><th>Status</th></tr></thead><tbody>
@@ -129,22 +146,48 @@ export function History({ query, key_ }) {
       <p className="muted" style={{ margin: '10px 0 0' }}>Latest payload: <code>{JSON.stringify(d.events[d.events.length - 1].payload)}</code></p></div> : rid ? <div className="card muted">No events for this record.</div> : null}</>);
 }
 
-const QueryBox = ({ spec }) => spec ? (
-  <div style={{ marginTop: 10, padding: '8px 10px', background: '#16202a', color: '#a8e6cf', borderRadius: 6, fontFamily: 'Consolas,monospace', fontSize: 12, overflowX: 'auto' }}>
-    <div style={{ color: '#ffd166', fontSize: 11, marginBottom: 4 }}>{spec.lab} · {spec.operation}</div>
-    <div>{spec.mongosh}</div>
-  </div>
-) : null;
+const QueryBox = ({ spec }) => {
+  const [copied, setCopied] = useState(false);
+  if (!spec) return null;
+  const copy = () => { navigator.clipboard && navigator.clipboard.writeText(spec.mongosh); setCopied(true); setTimeout(() => setCopied(false), 1500); };
+  return (
+    <div className="query-box">
+      <div className="q-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>{spec.lab} · {spec.operation}</span>
+        <button type="button" className="ghost sm" style={{ background: '#1f2937', color: '#e5e7eb', borderColor: '#374151', padding: '2px 8px', fontSize: 11 }} onClick={copy}>
+          {copied ? '✔ Copied' : 'Copy mongosh'}
+        </button>
+      </div>
+      <div>{spec.mongosh}</div>
+    </div>
+  );
+};
+
+const EMPTY_Q = { type: '', env: '', region: '', complianceTags: '', tagMode: 'all', tagSize: '', checkRule: '', checkPassed: 'true', elemMatchMode: 'elemMatch', hasField: '', cpuType: '', sort: 'type_cpu', limit: '25' };
+const QUERY_PRESETS = [
+  ['⚡ Prod + $all (encrypted,backup)', { ...EMPTY_Q, env: 'prod', complianceTags: 'encrypted,backup', tagMode: 'all', sort: 'cpu_desc', limit: '5' }],
+  ['⚡ $in (encrypted OR unverified)', { ...EMPTY_Q, complianceTags: 'encrypted,unverified', tagMode: 'in' }],
+  ['⚡ $size = 3 tags', { ...EMPTY_Q, tagSize: '3' }],
+  ['⚡ $elemMatch (FO-04 passed)', { ...EMPTY_Q, checkRule: 'FO-04', checkPassed: 'true', elemMatchMode: 'elemMatch' }],
+  ['⚠ Dot-Notation Pitfall (FO-04)', { ...EMPTY_Q, checkRule: 'FO-04', checkPassed: 'true', elemMatchMode: 'dot' }],
+  ['⚡ $exists (ageDays snapshots)', { ...EMPTY_Q, hasField: 'ageDays' }],
+  ['⚡ $type (number avgCpu7d)', { ...EMPTY_Q, cpuType: 'number' }],
+];
 
 export function LabsExplorer({ me, key_ }) {
   const [tab, setTab] = useState('queries');
   const [msg, setMsg] = useState(null);
-  const [q, setQ] = useState({ type: '', env: '', region: '', complianceTags: '', tagMode: 'all', tagSize: '', checkRule: '', checkPassed: 'true', elemMatchMode: 'elemMatch', hasField: '', cpuType: '', sort: 'type_cpu', limit: '25' });
+  const [q, setQ] = useState(EMPTY_Q);
   const [resData, setResData] = useState(null);
+  const [showAddRes, setShowAddRes] = useState(false);
+  const [newRes, setNewRes] = useState({ resourceId: '', type: 'vm', env: 'dev', team: 'web-team', region: 'us-east-1', size: 'medium', avgCpu7d: '25', peakCpu7d: '55', complianceTags: 'encrypted,monitored' });
+  const [editRes, setEditRes] = useState(null);
   const [cleanupKind, setCleanupKind] = useState('old_snapshots');
   const [cleanupPrev, setCleanupPrev] = useState(null);
   const [polData, setPolData] = useState(null);
   const [polForm, setPolForm] = useState({ resourceId: 'web-prod-1', policyCode: 'POL-TAG', quarter: '2026-Q4', priority: 'High' });
+  const [newPol, setNewPol] = useState({ policyCode: '', title: '', stage: 'Optimize', targetSavingPct: '30' });
+  const [editPol, setEditPol] = useState(null);
   const [patData, setPatData] = useState(null);
   const [budgetDoc, setBudgetDoc] = useState(null);
   const [allocAmt, setAllocAmt] = useState('100');
@@ -185,24 +228,81 @@ export function LabsExplorer({ me, key_ }) {
 
     {tab === 'queries' && <>
       <div className="card">
-        <h2>Lab 3 Query Builder (Nested Dot Notation, $in/$all/$size, $elemMatch, $exists, $type, Projection, Sort, Limit)</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+          <h2 style={{ margin: 0 }}>Lab 1 & 3 · Dynamic Resource Inventory CRUD & Query Builder</h2>
+          {me.can.load && <button className="teal sm" onClick={() => setShowAddRes((s) => !s)}>{showAddRes ? 'Close Form' : '+ Add Resource (insertOne)'}</button>}
+        </div>
+        {showAddRes && (
+          <form style={{ marginBottom: 12, padding: 12, background: 'var(--surface-2)', borderRadius: 8, border: '1px solid var(--border)' }} onSubmit={(e) => {
+            e.preventDefault();
+            act(async () => {
+              const r = await api('/api/resources', { method: 'POST', body: { ...newRes, complianceTags: newRes.complianceTags.split(',').map((x) => x.trim()).filter(Boolean) } });
+              setMsg({ ok: true, text: `Inserted resource '${newRes.resourceId}' into MongoDB! Run Scan to evaluate FinOps rules.` });
+              setShowAddRes(false);
+              setNewRes({ resourceId: '', type: 'vm', env: 'dev', team: 'web-team', region: 'us-east-1', size: 'medium', avgCpu7d: '25', peakCpu7d: '55', complianceTags: 'encrypted,monitored' });
+              await loadQueries(q);
+              return r;
+            });
+          }}>
+            <div className="actions">
+              <input type="text" required placeholder="resourceId (e.g. vm-app-9)" value={newRes.resourceId} onChange={(e) => setNewRes({ ...newRes, resourceId: e.target.value })} />
+              <select value={newRes.type} onChange={(e) => setNewRes({ ...newRes, type: e.target.value })}><option value="vm">vm</option><option value="disk">disk</option><option value="snapshot">snapshot</option><option value="bucket">bucket</option><option value="lb">lb</option></select>
+              <input type="text" placeholder="env (prod/dev/test)" style={{ width: 100 }} value={newRes.env} onChange={(e) => setNewRes({ ...newRes, env: e.target.value })} />
+              <input type="text" placeholder="region" style={{ width: 105 }} value={newRes.region} onChange={(e) => setNewRes({ ...newRes, region: e.target.value })} />
+              <input type="number" placeholder="avgCpu %" style={{ width: 85 }} value={newRes.avgCpu7d} onChange={(e) => setNewRes({ ...newRes, avgCpu7d: e.target.value })} />
+              <input type="text" placeholder="complianceTags (csv)" value={newRes.complianceTags} onChange={(e) => setNewRes({ ...newRes, complianceTags: e.target.value })} />
+              <button className="green sm" type="submit">Insert Resource</button>
+            </div>
+          </form>
+        )}
+        <div style={{ marginBottom: 10, padding: '8px 10px', background: 'var(--surface-2)', borderRadius: 8, border: '1px solid var(--border-soft)' }}>
+          <div className="muted" style={{ fontSize: 11, fontWeight: 700, marginBottom: 6, textTransform: 'uppercase' }}>1-Click CSC316 Lab 3 Query Presets</div>
+          <div className="actions">
+            {QUERY_PRESETS.map(([label, preset]) => (
+              <button key={label} type="button" className="ghost sm" onClick={() => { setQ(preset); act(() => loadQueries(preset)); }}>{label}</button>
+            ))}
+            <button type="button" className="ghost sm" onClick={() => { setQ(EMPTY_Q); act(() => loadQueries(EMPTY_Q)); }}>↺ Reset</button>
+            {resData && resData.rows.length > 0 && <button type="button" className="ghost sm" onClick={() => exportCsv('chainvault-resources.csv', ['ResourceId', 'Type', 'Env', 'Team', 'Region', 'AvgCpu7d', 'ComplianceTags'], resData.rows.map((r) => [r.resourceId, r.type, (r.tags || {}).env || '', (r.ownerProfile || {}).team || '', (r.ownerProfile || {}).region || '', r.avgCpu7d ?? '', (r.complianceTags || []).join('|')]))}>⬇ Export CSV</button>}
+          </div>
+        </div>
         <div className="actions" style={{ marginBottom: 10 }}>
-          <input type="text" placeholder="tags.env (prod/dev/test)" value={q.env} onChange={(e) => setQ({ ...q, env: e.target.value })} />
-          <input type="text" placeholder="ownerProfile.region" value={q.region} onChange={(e) => setQ({ ...q, region: e.target.value })} />
-          <input type="text" placeholder="complianceTags (e.g. encrypted,backup)" value={q.complianceTags} onChange={(e) => setQ({ ...q, complianceTags: e.target.value })} />
+          <select value={q.type} onChange={(e) => setQ({ ...q, type: e.target.value })}><option value="">Any Type</option><option value="vm">vm</option><option value="disk">disk</option><option value="snapshot">snapshot</option><option value="bucket">bucket</option><option value="lb">lb</option></select>
+          <select value={q.env} onChange={(e) => setQ({ ...q, env: e.target.value })}><option value="">Any tags.env</option><option value="prod">prod</option><option value="stage">stage</option><option value="dev">dev</option><option value="test">test</option></select>
+          <select value={q.region} onChange={(e) => setQ({ ...q, region: e.target.value })}><option value="">Any Region</option><option value="us-east-1">us-east-1</option><option value="eu-west-1">eu-west-1</option><option value="ap-south-1">ap-south-1</option><option value="eu-central-1">eu-central-1</option></select>
+          <input type="text" placeholder="complianceTags (csv)" style={{ width: 155 }} value={q.complianceTags} onChange={(e) => setQ({ ...q, complianceTags: e.target.value })} />
           <select value={q.tagMode} onChange={(e) => setQ({ ...q, tagMode: e.target.value })}><option value="all">$all (AND)</option><option value="in">$in (OR)</option></select>
-          <input type="number" placeholder="$size" style={{ width: 70 }} value={q.tagSize} onChange={(e) => setQ({ ...q, tagSize: e.target.value })} />
-          <input type="text" placeholder="checkHistory rule (FO-04)" value={q.checkRule} onChange={(e) => setQ({ ...q, checkRule: e.target.value })} />
-          <select value={q.elemMatchMode} onChange={(e) => setQ({ ...q, elemMatchMode: e.target.value })}><option value="elemMatch">$elemMatch (exact element)</option><option value="dot">dot notation (pitfall demo)</option></select>
-          <select value={q.sort} onChange={(e) => setQ({ ...q, sort: e.target.value })}><option value="type_cpu">Sort: type ASC, cpu DESC</option><option value="cpu_desc">Sort: cpu DESC</option><option value="id_asc">Sort: id ASC</option></select>
-          <input type="number" style={{ width: 65 }} value={q.limit} onChange={(e) => setQ({ ...q, limit: e.target.value })} />
+          <input type="number" placeholder="$size" style={{ width: 68 }} value={q.tagSize} onChange={(e) => setQ({ ...q, tagSize: e.target.value })} />
+          <select value={q.checkRule} onChange={(e) => setQ({ ...q, checkRule: e.target.value })}><option value="">Any checkHistory</option><option value="FO-01">FO-01</option><option value="FO-04">FO-04</option><option value="FO-06">FO-06</option><option value="FO-07">FO-07</option></select>
+          <select value={q.elemMatchMode} onChange={(e) => setQ({ ...q, elemMatchMode: e.target.value })}><option value="elemMatch">$elemMatch</option><option value="dot">dot (pitfall)</option></select>
+          <select value={q.hasField} onChange={(e) => setQ({ ...q, hasField: e.target.value })}><option value="">Any $exists</option><option value="ageDays">$exists: ageDays</option><option value="attachedTo">$exists: attachedTo</option><option value="avgCpu7d">$exists: avgCpu7d</option></select>
+          <select value={q.cpuType} onChange={(e) => setQ({ ...q, cpuType: e.target.value })}><option value="">Any $type</option><option value="number">$type: number</option></select>
+          <select value={q.sort} onChange={(e) => setQ({ ...q, sort: e.target.value })}><option value="type_cpu">Sort: type, cpu ↓</option><option value="cpu_desc">Sort: cpu ↓</option><option value="id_asc">Sort: id ↑</option></select>
+          <input type="number" style={{ width: 60 }} value={q.limit} onChange={(e) => setQ({ ...q, limit: e.target.value })} />
           <button className="navy" onClick={() => act(() => loadQueries(q))}>Run Query</button>
         </div>
         <QueryBox spec={lastQuery} />
-        {resData && <table style={{ marginTop: 10 }}><thead><tr><th>Resource</th><th>Type</th><th>Env</th><th>Owner Profile (1:1)</th><th>CPU %</th><th>Compliance Tags</th></tr></thead><tbody>
-          {resData.rows.map((r) => <tr key={r.resourceId}><td><b>{r.resourceId}</b></td><td>{r.type}</td><td>{(r.tags || {}).env || '-'}</td>
-            <td className="muted">{r.ownerProfile ? `${r.ownerProfile.team} (${r.ownerProfile.region})` : '-'}</td>
-            <td>{r.avgCpu7d ?? '-'}</td><td>{(r.complianceTags || []).join(', ')}</td></tr>)}
+        {resData && <div className="muted" style={{ marginTop: 8 }}>Matched <b>{resData.totalMatched}</b> document(s) (showing {resData.rows.length}){q.checkRule === 'FO-04' && q.elemMatchMode === 'dot' && <span className="red"> · Notice vm-dev-02 falsely matched because FO-01 passed while FO-04 failed!</span>}</div>}
+        {resData && <table style={{ marginTop: 10 }}><thead><tr><th>Resource</th><th>Type</th><th>Env</th><th>Owner Profile (1:1)</th><th>CPU %</th><th>Compliance Tags</th>{me.can.load && <th>Actions</th>}</tr></thead><tbody>
+          {resData.rows.map((r) => (
+            <tr key={r.resourceId}>
+              <td><b>{r.resourceId}</b></td><td><span className="pill Low">{r.type}</span></td>
+              <td>{editRes && editRes.resourceId === r.resourceId ? <input type="text" style={{ width: 70 }} value={editRes.env} onChange={(e) => setEditRes({ ...editRes, env: e.target.value })} /> : ((r.tags || {}).env || '-')}</td>
+              <td className="muted">{editRes && editRes.resourceId === r.resourceId ? <input type="text" style={{ width: 105 }} value={editRes.region} onChange={(e) => setEditRes({ ...editRes, region: e.target.value })} /> : (r.ownerProfile ? `${r.ownerProfile.team} (${r.ownerProfile.region})` : '-')}</td>
+              <td>{editRes && editRes.resourceId === r.resourceId ? <input type="number" style={{ width: 65 }} value={editRes.avgCpu7d} onChange={(e) => setEditRes({ ...editRes, avgCpu7d: e.target.value })} /> : (r.avgCpu7d ?? '-')}</td>
+              <td>{(r.complianceTags || []).map((t) => <span key={t} className="pill tag-pill" style={{ marginRight: 4 }}>{t}</span>)}</td>
+              {me.can.load && <td>{editRes && editRes.resourceId === r.resourceId ? (
+                <div className="actions">
+                  <button className="green sm" onClick={() => act(async () => { const res = await api('/api/resources/' + encodeURIComponent(r.resourceId), { method: 'PATCH', body: { env: editRes.env, region: editRes.region, ...(editRes.avgCpu7d !== '' ? { avgCpu7d: Number(editRes.avgCpu7d) } : {}) } }); setEditRes(null); setMsg({ ok: true, text: `Updated ${r.resourceId} via dot-notation $set!` }); await loadQueries(q); return res; })}>Save</button>
+                  <button className="ghost sm" onClick={() => setEditRes(null)}>Cancel</button>
+                </div>
+              ) : (
+                <div className="actions">
+                  <button className="ghost sm" onClick={() => setEditRes({ resourceId: r.resourceId, env: (r.tags || {}).env || '', region: (r.ownerProfile || {}).region || '', avgCpu7d: r.avgCpu7d ?? '' })}>Edit</button>
+                  <button className="ghost sm red" onClick={() => act(async () => { const res = await api('/api/resources/' + encodeURIComponent(r.resourceId), { method: 'DELETE' }); setMsg({ ok: true, text: `Deleted ${r.resourceId} (deletedCount: ${res.deletedCount}).` }); await loadQueries(q); return res; })}>Delete</button>
+                </div>
+              )}</td>}
+            </tr>
+          ))}
         </tbody></table>}
       </div>
       <div className="card" style={{ marginTop: 14 }}>
@@ -221,8 +321,47 @@ export function LabsExplorer({ me, key_ }) {
     </>}
 
     {tab === 'modeling' && polData && <>
+      <div className="card" style={{ marginBottom: 14 }}>
+        <h2>Lab 4 · Master FinOps Policies CRUD (<code>finops_policies</code>)</h2>
+        {me.can.load && <form className="actions" style={{ marginBottom: 10 }} onSubmit={(e) => {
+          e.preventDefault();
+          act(async () => {
+            const r = await api('/api/policies', { method: 'POST', body: newPol });
+            setMsg({ ok: true, text: `Created policy ${r.policy.policyCode} in MongoDB.` });
+            setNewPol({ policyCode: '', title: '', stage: 'Optimize', targetSavingPct: '30' });
+            await loadPolicies(); return r;
+          });
+        }}>
+          <input type="text" required placeholder="Code (e.g. POL-GPU)" style={{ width: 130 }} value={newPol.policyCode} onChange={(e) => setNewPol({ ...newPol, policyCode: e.target.value })} />
+          <input type="text" required placeholder="Policy Title" style={{ minWidth: 220 }} value={newPol.title} onChange={(e) => setNewPol({ ...newPol, title: e.target.value })} />
+          <select value={newPol.stage} onChange={(e) => setNewPol({ ...newPol, stage: e.target.value })}><option>Inform</option><option>Optimize</option><option>Operate</option></select>
+          <input type="number" placeholder="Target %" style={{ width: 85 }} value={newPol.targetSavingPct} onChange={(e) => setNewPol({ ...newPol, targetSavingPct: e.target.value })} />
+          <button className="teal sm" type="submit">+ Create Policy</button>
+        </form>}
+        <table><thead><tr><th>Code</th><th>Title</th><th>Stage</th><th>Target Saving</th>{me.can.load && <th>Actions</th>}</tr></thead><tbody>
+          {polData.policies.map((p) => (
+            <tr key={p.policyCode}>
+              <td><code>{p.policyCode}</code></td>
+              <td>{editPol && editPol.policyCode === p.policyCode ? <input type="text" value={editPol.title} onChange={(e) => setEditPol({ ...editPol, title: e.target.value })} /> : p.title}</td>
+              <td><span className="pill tag-pill">{p.stage}</span></td>
+              <td>{editPol && editPol.policyCode === p.policyCode ? <input type="number" style={{ width: 70 }} value={editPol.targetSavingPct} onChange={(e) => setEditPol({ ...editPol, targetSavingPct: e.target.value })} /> : `${p.targetSavingPct ?? 0}%`}</td>
+              {me.can.load && <td>{editPol && editPol.policyCode === p.policyCode ? (
+                <div className="actions">
+                  <button className="green sm" onClick={() => act(async () => { const r = await api('/api/policies/' + encodeURIComponent(p.policyCode), { method: 'PATCH', body: { title: editPol.title, targetSavingPct: Number(editPol.targetSavingPct) } }); setEditPol(null); setMsg({ ok: true, text: `Updated policy ${p.policyCode}.` }); await loadPolicies(); return r; })}>Save</button>
+                  <button className="ghost sm" onClick={() => setEditPol(null)}>Cancel</button>
+                </div>
+              ) : (
+                <div className="actions">
+                  <button className="ghost sm" onClick={() => setEditPol({ ...p })}>Edit</button>
+                  <button className="ghost sm red" onClick={() => act(async () => { const r = await api('/api/policies/' + encodeURIComponent(p.policyCode), { method: 'DELETE' }); setMsg({ ok: true, text: `Deleted policy ${p.policyCode} & unlinked ${r.unlinkedAssignments} assignment(s).` }); await loadPolicies(); return r; })}>Delete</button>
+                </div>
+              )}</td>}
+            </tr>
+          ))}
+        </tbody></table>
+      </div>
       <div className="card">
-        <h2>Lab 4 M:N Junction Collection (<code>policy_assignments</code>) & Unique Compound Index (E11000)</h2>
+        <h2>Lab 4 · M:N Junction Collection (<code>policy_assignments</code>) & Unique Compound Index (E11000)</h2>
         <p className="muted">Unique index on <code>(resourceId, policyCode, quarter)</code> blocks duplicate assignments with MongoDB error E11000 (HTTP 409).</p>
         {me.can.load && <div className="actions" style={{ marginBottom: 10 }}>
           <input type="text" value={polForm.resourceId} onChange={(e) => setPolForm({ ...polForm, resourceId: e.target.value })} placeholder="resourceId" />
@@ -230,11 +369,14 @@ export function LabsExplorer({ me, key_ }) {
             {polData.policies.map((p) => <option key={p.policyCode} value={p.policyCode}>{p.policyCode} — {p.title}</option>)}
           </select>
           <input type="text" style={{ width: 95 }} value={polForm.quarter} onChange={(e) => setPolForm({ ...polForm, quarter: e.target.value })} />
+          <select value={polForm.priority} onChange={(e) => setPolForm({ ...polForm, priority: e.target.value })}><option>High</option><option>Medium</option><option>Low</option></select>
           <button className="navy" onClick={() => act(async () => { const r = await api('/api/policies/assign', { method: 'POST', body: polForm }); setMsg({ ok: true, text: `Assigned ${polForm.policyCode} to ${polForm.resourceId} (${polForm.quarter})` }); await loadPolicies(); return r; })}>Assign Policy (try twice for E11000!)</button>
         </div>}
         <QueryBox spec={lastQuery} />
-        <table style={{ marginTop: 10 }}><thead><tr><th>Resource</th><th>Policy</th><th>Quarter</th><th>Priority</th><th>Assigned By</th></tr></thead><tbody>
-          {polData.assignments.map((a, i) => <tr key={i}><td>{a.resourceId}</td><td><code>{a.policyCode}</code></td><td>{a.quarter}</td><td><Sev v={a.priority} /></td><td className="muted">{a.assignedBy}</td></tr>)}
+        <table style={{ marginTop: 10 }}><thead><tr><th>Resource</th><th>Policy</th><th>Quarter</th><th>Priority</th><th>Assigned By</th>{me.can.load && <th>Action</th>}</tr></thead><tbody>
+          {polData.assignments.map((a, i) => <tr key={i}><td><b>{a.resourceId}</b></td><td><code>{a.policyCode}</code></td><td>{a.quarter}</td><td><Sev v={a.priority} /></td><td className="muted">{a.assignedBy}</td>
+            {me.can.load && <td><button className="ghost sm red" onClick={() => act(async () => { const r = await api('/api/policies/unassign', { method: 'POST', body: { resourceId: a.resourceId, policyCode: a.policyCode, quarter: a.quarter } }); setMsg({ ok: true, text: `Unassigned ${a.policyCode} from ${a.resourceId} (${a.quarter}).` }); await loadPolicies(); return r; })}>Unassign</button></td>}
+          </tr>)}
         </tbody></table>
       </div>
     </>}
@@ -264,8 +406,10 @@ export function LabsExplorer({ me, key_ }) {
           <h2>Lab 10 · Atomic <code>$inc</code> + Conditional <code>$gte</code> Guard</h2>
           <p className="muted">Available Reserve: <b>{money(budgetDoc.availableReserve || 0)}</b> · Allocated: <b>{money(budgetDoc.allocatedTotal || 0)}</b></p>
           <div className="actions">
-            <input type="number" value={allocAmt} onChange={(e) => setAllocAmt(e.target.value)} style={{ width: 100 }} />
-            {me.can.load && <button className="navy" onClick={() => act(async () => { const r = await api('/api/budgets/allocate', { method: 'POST', body: { amount: Number(allocAmt) } }); setBudgetDoc(r.budget); setMsg({ ok: true, text: `Allocated $${allocAmt} atomically. Remaining reserve: $${r.budget.availableReserve}` }); return r; })}>Allocate Reserve</button>}
+            <input type="number" value={allocAmt} onChange={(e) => setAllocAmt(e.target.value)} style={{ width: 95 }} />
+            {me.can.load && <button className="navy sm" onClick={() => act(async () => { const r = await api('/api/budgets/allocate', { method: 'POST', body: { amount: Number(allocAmt) } }); setBudgetDoc(r.budget); setMsg({ ok: true, text: `Allocated $${allocAmt} atomically. Remaining reserve: $${r.budget.availableReserve}` }); return r; })}>Allocate Reserve</button>}
+            {me.can.load && <button className="teal sm" onClick={() => act(async () => { const r = await api('/api/budgets/topup', { method: 'POST', body: { amount: 200 } }); setBudgetDoc(r.budget); setMsg({ ok: true, text: `Topped up +$200 atomically ($inc). Available reserve: $${r.budget.availableReserve}` }); return r; })}>+ Top Up $200</button>}
+            {me.can.load && <button className="ghost sm red" onClick={() => act(async () => { return await api('/api/budgets/allocate', { method: 'POST', body: { amount: 99999 } }); })}>⚡ Test Over-Alloc (409)</button>}
           </div>
           <p className="muted" style={{ marginTop: 8 }}>Try an amount greater than the available reserve to see <code>matchedCount: 0</code> prevent negative balance atomically.</p>
         </div>
@@ -273,9 +417,10 @@ export function LabsExplorer({ me, key_ }) {
           <h2>Lab 10 · Optimistic Concurrency Control (OCC)</h2>
           <p className="muted">Current Budget: <b>{money(budgetDoc.monthlyBudget)}</b> · Current Version: <b>v{budgetDoc.version || 1}</b></p>
           <div className="actions">
-            <input type="number" placeholder="expectedVersion" style={{ width: 85 }} value={occForm.expectedVersion} onChange={(e) => setOccForm({ ...occForm, expectedVersion: e.target.value })} />
-            <input type="number" placeholder="monthlyBudget" style={{ width: 110 }} value={occForm.monthlyBudget} onChange={(e) => setOccForm({ ...occForm, monthlyBudget: e.target.value })} />
-            {me.can.load && <button className="navy" onClick={() => act(async () => { const r = await api('/api/budgets', { method: 'PATCH', body: { expectedVersion: Number(occForm.expectedVersion), monthlyBudget: Number(occForm.monthlyBudget), alertThreshold: Number(occForm.alertThreshold) } }); setBudgetDoc(r.budget); setMsg({ ok: true, text: `Updated budget to $${r.budget.monthlyBudget} (version -> v${r.budget.version}). Submit again with old version to trigger 409 OCC Conflict!` }); return r; })}>Update with OCC</button>}
+            <input type="number" placeholder="expectedVersion" style={{ width: 80 }} value={occForm.expectedVersion} onChange={(e) => setOccForm({ ...occForm, expectedVersion: e.target.value })} />
+            <input type="number" placeholder="monthlyBudget" style={{ width: 105 }} value={occForm.monthlyBudget} onChange={(e) => setOccForm({ ...occForm, monthlyBudget: e.target.value })} />
+            {me.can.load && <button className="navy sm" onClick={() => act(async () => { const r = await api('/api/budgets', { method: 'PATCH', body: { expectedVersion: Number(occForm.expectedVersion), monthlyBudget: Number(occForm.monthlyBudget), alertThreshold: Number(occForm.alertThreshold) } }); setBudgetDoc(r.budget); setMsg({ ok: true, text: `Updated budget to $${r.budget.monthlyBudget} (version -> v${r.budget.version}). Click again without changing version for 409!` }); return r; })}>Update with OCC</button>}
+            {me.can.load && <button className="ghost sm red" onClick={() => act(async () => { return await api('/api/budgets', { method: 'PATCH', body: { expectedVersion: Math.max(1, (budgetDoc.version || 2) - 1), monthlyBudget: 1999 } }); })}>⚡ Test Stale Version (409)</button>}
           </div>
         </div>
       </div>

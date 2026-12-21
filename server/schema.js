@@ -36,6 +36,9 @@ const VALIDATORS = {
     scoreSum: { bsonType: 'number', minimum: 0 }, avgScore: { bsonType: 'number', minimum: 0 } }),
   dashboard_views: schema(['project', 'topFindings', 'updatedAt'], {
     project: { bsonType: 'string' }, topFindings: { bsonType: 'array' } }),
+  cloud_offers: schema(['offerId', 'project', 'provider', 'skuName', 'monthlyUSD'], {
+    offerId: { bsonType: 'string', minLength: 2 }, provider: { bsonType: 'string' },
+    monthlyUSD: { bsonType: 'number', minimum: 0 }, discountPct: { bsonType: 'number', minimum: 0 } }),
   alerts: schema(['ts', 'severity', 'kind'], { severity: { enum: ['critical', 'warning', 'info'] } }),
   users: schema(['username', 'role', 'salt', 'pwHash'], { role: { enum: ['analyst', 'reviewer', 'admin'] } }),
 };
@@ -55,6 +58,7 @@ const INDEXES = {
   metric_buckets: [[{ resourceId: A, day: A, bucketNo: A }, true, 'uq_metric_bucket']],
   project_stats: [[{ project: A }, true, 'uq_stats_project']],
   dashboard_views: [[{ project: A }, true, 'uq_view_project']],
+  cloud_offers: [[{ offerId: A }, true, 'uq_offer_id'], [{ project: A, provider: A, monthlyUSD: A }, false, 'ix_offer_proj_prov_price']],
   alerts: [[{ ts: D }, false, 'ix_ts']], users: [[{ username: A }, true, 'uq_username']],
   quarantine: [[{ recordId: A, seq: A }, false, 'ix_record_seq']],
 };

@@ -21,7 +21,7 @@ class Store {
     this.receipts = this.db.collection('receipts', opts);
     this.findings = this.db.collection('findings_current', opts);
     for (const n of ['alerts', 'users', 'quarantine', 'resources', 'cost_items', 'budgets', 'maintenance',
-      'finops_policies', 'policy_assignments', 'metric_buckets', 'project_stats', 'dashboard_views']) this[n] = this.db.collection(n);
+      'finops_policies', 'policy_assignments', 'metric_buckets', 'project_stats', 'dashboard_views', 'cloud_offers']) this[n] = this.db.collection(n);
   }
   /** Run fn(session) as one all-or-nothing multi-document transaction (replica set required). */
   async transaction(fn) {

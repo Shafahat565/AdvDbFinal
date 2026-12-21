@@ -272,3 +272,68 @@ flowchart LR
 |---|---|---|---|
 | **Ledger (`events`, `batches`, `receipts`) & `budgets`** | `writeConcern: { w: 'majority' }`, `readConcern: { level: 'majority' }`, `snapshot` transactions | **CP (Consistency + Partition Tolerance)** | Refuses writes on minority side so no split-brain or lost updates ever happen (like banking). |
 | **Optional Analytics Reads (`GET /api/cluster?readPref=secondaryPreferred`)** | `readPreference: 'secondaryPreferred'` | **AP-leaning (Eventual Consistency)** | Reads from secondary even if oplog lags by milliseconds, favoring read scaling and availability. |
+
+---
+
+## 8. Live Free-API Cloud Offers & Full Dynamic CRUD Architecture
+
+```mermaid
+flowchart LR
+    subgraph EXT["Free Zero-Key Public APIs"]
+        AZ["Azure Retail Prices API\nprices.azure.com"]
+        FX["Open Exchange Rates\nopen.er-api.com (USD/PKR/EUR/GBP)"]
+        GH["GitHub Releases API\napi.github.com (MongoDB & Docker)"]
+    end
+
+    subgraph API["ChainVault FinOps API (server/api.js)"]
+        LF["liveFeeds.js\nSync + Fallback Cache"]
+        LP["labPatterns.js\nFull Dynamic CRUD + QueryBox"]
+    end
+
+    subgraph DB["MongoDB Collections (15 Total)"]
+        CO["cloud_offers\n(upsert, create, bookmark, apply, edit, delete)"]
+        RES["resources\n(insertOne, dot-notation PATCH, delete, cleanup)"]
+        POL["finops_policies + policy_assignments\n(M:N CRUD + E11000 unique index)"]
+        BUD["budgets\n(atomic $inc+$gte, topUp, OCC version)"]
+    end
+
+    AZ --> LF
+    FX --> LF
+    GH --> LF
+    LF -->|"replaceOne upsert:true"| CO
+    LP --> RES
+    LP --> POL
+    LP --> BUD
+```
+
+---
+
+## 9. Complete Dynamic CRUD Operations Mindmap
+
+```mermaid
+flowchart LR
+    CRUD["Dynamic CRUD Across\nChainVault FinOps"]
+    CRUD --> C1["Resources (resources)"]
+    CRUD --> C2["Cloud Offers (cloud_offers)"]
+    CRUD --> C3["Policies & M:N Links\n(finops_policies / policy_assignments)"]
+    CRUD --> C4["Budgets & Telemetry\n(budgets / metric_buckets)"]
+
+    C1 --> C1A["Create: POST /api/resources (insertOne)"]
+    C1 --> C1B["Read: GET /api/resources (1-Click Lab 3 Presets)"]
+    C1 --> C1C["Update: PATCH /api/resources/:id (dot-notation $set)"]
+    C1 --> C1D["Delete: DELETE + Safe Preview->deleteMany"]
+
+    C2 --> C2A["Sync Live: POST /api/offers/sync (Free APIs)"]
+    C2 --> C2B["Create: POST /api/offers (Custom Deals)"]
+    C2 --> C2C["Update: PATCH /api/offers/:id (Star/Apply/Edit)"]
+    C2 --> C2D["Delete: DELETE /api/offers/:id"]
+
+    C3 --> C3A["Policies: POST / PATCH / DELETE (with cascade)"]
+    C3 --> C3B["Assignments: Assign (E11000 409) / Unassign"]
+
+    C4 --> C4A["Reserve: Allocate ($gte+$inc) / Top-Up (+$inc)"]
+    C4 --> C4B["OCC Budget: PATCH with expectedVersion (409)"]
+    C4 --> C4C["Buckets: $push + $inc rollover at count=5"]
+```
+
+> **Draw.io Editable Source File:** The complete multi-layer enterprise architecture diagram is also included as an editable draw.io file at `docs/ChainVault_FinOps_Architecture.drawio` (open in [app.diagrams.net](https://app.diagrams.net) or VS Code Draw.io Integration).

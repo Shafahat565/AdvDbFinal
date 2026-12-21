@@ -1,6 +1,7 @@
 'use strict';
 // Synthetic but realistic demo data: 90 days of cloud cost for a small company, with planted problems.
 const clock = require('../clock');
+const { FALLBACK_OFFERS } = require('./liveFeeds');
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // [id, size, env, team, avgCpu, peakCpu, $/day]
@@ -104,6 +105,10 @@ async function generate(store, project, { days = 90, seed = 42, budget = 1400 } 
 
   // Lab 5 (Computed Pattern): initialize precomputed project stats document
   await store.project_stats.insertOne({ project, totalScans: 0, scoreSum: 0, avgScore: 0, latestScore: 0, openFindingsCount: 0, totalEstimatedSaving: 0, lastUpdated: nowIso });
+
+  // Cloud Offers & Rates baseline (can be refreshed live from free APIs via POST /api/offers/sync)
+  await store.cloud_offers.deleteMany({ project });
+  await store.cloud_offers.insertMany(FALLBACK_OFFERS.map((o) => ({ ...o, project, bookmarked: o.category === 'Spot', status: 'Available', fetchedAt: nowIso })));
 
   return { resources: resources.length, cost_items: rows.length, budget };
 }

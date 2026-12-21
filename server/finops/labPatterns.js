@@ -95,6 +95,29 @@ async function deleteResource(store, project, resourceId) {
   return { deletedCount: res.deletedCount, querySpec: { lab: 'Lab 1', operation: 'deleteOne', mongosh: `db.resources.deleteOne(${JSON.stringify(filter)})` } };
 }
 
+async function updateResourceFull(store, project, resourceId, body) {
+  const $set = {};
+  if (body.size) $set.size = String(body.size);
+  if (body.avgCpu7d !== undefined && body.avgCpu7d !== '') $set.avgCpu7d = Number(body.avgCpu7d);
+  if (body.peakCpu7d !== undefined && body.peakCpu7d !== '') $set.peakCpu7d = Number(body.peakCpu7d);
+  if (body.scheduleOff !== undefined) $set.scheduleOff = !!body.scheduleOff;
+  if (body.ageDays !== undefined && body.ageDays !== '') $set.ageDays = Number(body.ageDays);
+  if (body.env) $set['tags.env'] = String(body.env).trim();
+  if (body.projectTag) $set['tags.project'] = String(body.projectTag).trim();
+  if (body.owner) $set['tags.owner'] = String(body.owner).trim();
+  if (body.region) $set['ownerProfile.region'] = String(body.region).trim();
+  if (body.team) $set['ownerProfile.team'] = String(body.team).trim();
+  if (Array.isArray(body.complianceTags)) $set.complianceTags = body.complianceTags;
+  if (!Object.keys($set).length) throw Object.assign(new Error('Provide at least one field to update'), { status: 400 });
+  const filter = { project, resourceId };
+  const res = await store.resources.updateOne(filter, { $set });
+  if (res.matchedCount === 0) throw Object.assign(new Error(`Resource '${resourceId}' not found`), { status: 404 });
+  const resource = await store.resources.findOne(filter, { projection: { _id: 0 } });
+  return { matchedCount: res.matchedCount, modifiedCount: res.modifiedCount, resource,
+    querySpec: { lab: 'Lab 1 & 4 (Dynamic Resource Update)', operation: 'updateOne ($set with dot notation)',
+      mongosh: `db.resources.updateOne(${JSON.stringify(filter)}, { $set: ${JSON.stringify($set)} })` } };
+}
+
 // Lab 1: Safe Preview-Before-Delete (find() with same filter before deleteMany())
 function cleanupFilter(project, body = {}) {
   const kind = body.kind || 'old_snapshots';
@@ -160,6 +183,52 @@ async function assignPolicy(store, body, actor) {
   }
 }
 
+async function createPolicy(store, body) {
+  const policyCode = String(body.policyCode || '').trim().toUpperCase();
+  const title = String(body.title || '').trim();
+  const stage = ['Inform', 'Optimize', 'Operate'].includes(body.stage) ? body.stage : 'Optimize';
+  const targetSavingPct = Math.max(0, Math.min(100, Number(body.targetSavingPct ?? 20)));
+  if (!policyCode || !title) throw Object.assign(new Error('policyCode and title are required'), { status: 400 });
+  const doc = { policyCode, title, stage, targetSavingPct };
+  try {
+    const res = await store.finops_policies.insertOne(doc);
+    return { insertedId: res.insertedId, policy: doc,
+      querySpec: { lab: 'Lab 1 & 4 (Policy Create)', operation: 'insertOne', mongosh: `db.finops_policies.insertOne(${JSON.stringify(doc)})` } };
+  } catch (e) {
+    if (e.code === 11000) throw Object.assign(new Error(`Duplicate policyCode '${policyCode}' blocked by unique index uq_policy_code (E11000)`), { status: 409, code: 11000 });
+    throw e;
+  }
+}
+
+async function updatePolicy(store, policyCode, body) {
+  const $set = {};
+  if (body.title) $set.title = String(body.title).trim();
+  if (['Inform', 'Optimize', 'Operate'].includes(body.stage)) $set.stage = body.stage;
+  if (body.targetSavingPct !== undefined && body.targetSavingPct !== '') $set.targetSavingPct = Math.max(0, Math.min(100, Number(body.targetSavingPct)));
+  if (!Object.keys($set).length) throw Object.assign(new Error('Provide title, stage, or targetSavingPct'), { status: 400 });
+  const filter = { policyCode };
+  const res = await store.finops_policies.updateOne(filter, { $set });
+  if (res.matchedCount === 0) throw Object.assign(new Error(`Policy '${policyCode}' not found`), { status: 404 });
+  const policy = await store.finops_policies.findOne(filter, { projection: { _id: 0 } });
+  return { matchedCount: res.matchedCount, modifiedCount: res.modifiedCount, policy,
+    querySpec: { lab: 'Lab 1 & 4 (Policy Update)', operation: 'updateOne ($set)', mongosh: `db.finops_policies.updateOne(${JSON.stringify(filter)}, { $set: ${JSON.stringify($set)} })` } };
+}
+
+async function deletePolicy(store, policyCode) {
+  const res = await store.finops_policies.deleteOne({ policyCode });
+  const unlinked = await store.policy_assignments.deleteMany({ policyCode });
+  return { deletedCount: res.deletedCount, unlinkedAssignments: unlinked.deletedCount,
+    querySpec: { lab: 'Lab 1 & 4 (Policy Delete + Cascade)', operation: 'deleteOne + deleteMany',
+      mongosh: `db.finops_policies.deleteOne({ policyCode: "${policyCode}" }); db.policy_assignments.deleteMany({ policyCode: "${policyCode}" })` } };
+}
+
+async function unassignPolicy(store, body) {
+  const filter = { resourceId: String(body.resourceId || ''), policyCode: String(body.policyCode || ''), quarter: String(body.quarter || '') };
+  const res = await store.policy_assignments.deleteOne(filter);
+  return { deletedCount: res.deletedCount,
+    querySpec: { lab: 'Lab 1 & 4 (Unassign M:N Link)', operation: 'deleteOne', mongosh: `db.policy_assignments.deleteOne(${JSON.stringify(filter)})` } };
+}
+
 // ─── LAB 5: Bucket Pattern, Computed Pattern, Subset Pattern, Denormalization ───
 
 async function recordMetricReading(store, body) {
@@ -222,6 +291,17 @@ async function allocateBudgetReserve(store, project, body) {
   return { matchedCount: res.matchedCount, modifiedCount: res.modifiedCount, budget, querySpec };
 }
 
+async function topUpBudgetReserve(store, project, body) {
+  const amount = Number(body.amount);
+  if (!Number.isFinite(amount) || amount <= 0) throw Object.assign(new Error('amount must be a positive number'), { status: 400 });
+  const filter = { project };
+  const update = { $inc: { availableReserve: amount } };
+  const res = await store.budgets.updateOne(filter, update);
+  const budget = await store.budgets.findOne({ project }, { projection: { _id: 0 } });
+  return { matchedCount: res.matchedCount, modifiedCount: res.modifiedCount, budget,
+    querySpec: { lab: 'Lab 10 (Atomic $inc Top-Up)', operation: 'updateOne ($inc)', mongosh: `db.budgets.updateOne(${JSON.stringify(filter)}, ${JSON.stringify(update)})` } };
+}
+
 async function updateBudgetOCC(store, project, body) {
   const expectedVersion = Number(body.expectedVersion);
   if (!Number.isInteger(expectedVersion) || expectedVersion < 1) throw Object.assign(new Error('expectedVersion (integer >= 1) is required for OCC'), { status: 400 });
@@ -273,7 +353,7 @@ async function clusterInfo(store, project, readPref = 'primary') {
 }
 
 module.exports = {
-  MAX_BUCKET_SIZE, searchResources, createResource, deleteResource, previewCleanup, executeCleanup,
-  updateOwnerProfile, listPolicies, assignPolicy, recordMetricReading, getPatternsSummary,
-  allocateBudgetReserve, updateBudgetOCC, clusterInfo,
+  MAX_BUCKET_SIZE, searchResources, createResource, updateResourceFull, deleteResource, previewCleanup, executeCleanup,
+  updateOwnerProfile, listPolicies, createPolicy, updatePolicy, deletePolicy, assignPolicy, unassignPolicy,
+  recordMetricReading, getPatternsSummary, allocateBudgetReserve, topUpBudgetReserve, updateBudgetOCC, clusterInfo,
 };
