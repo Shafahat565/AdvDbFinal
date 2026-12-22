@@ -6,6 +6,7 @@
   "main": "server/app.js",
   "scripts": {
     "build": "esbuild client/main.jsx --bundle --minify --outfile=server/public/app.js --loader:.js=jsx --define:process.env.NODE_ENV=\\\"production\\\"",
+    "dev": "node scripts/devAll.js",
     "start": "node server/app.js",
     "witness": "node witness/witnessServer.js --port 9100",
     "test": "node --test test/*.test.js",
@@ -15,7 +16,17 @@
     "labs:demo:fake": "node scripts/labConceptsDemo.js --fake",
     "dev:fake": "node test/devServer.js"
   },
-  "dependencies": { "express": "^4.19.2", "mongodb": "^6.8.0" },
-  "devDependencies": { "esbuild": "^0.23.0", "react": "^18.3.1", "react-dom": "^18.3.1" },
-  "engines": { "node": ">=18" }
+  "dependencies": {
+    "express": "^4.19.2",
+    "mongodb": "^6.8.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.23.0",
+    "nodemon": "^3.1.14",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
 }

@@ -14,8 +14,9 @@ cd "C:\Users\shafa\Desktop\Uni\7th Sem\1AdvDatabase system\Projects\chainvault-f
 
 | Command | Purpose / What It Does |
 |---|---|
-| `npm install` | Installs Express, MongoDB Node driver, React 18, and esbuild. |
+| `npm install` | Installs Express, MongoDB Node driver, React 18, esbuild, and nodemon. |
 | `npm run build` | Bundles `client/*.jsx` into `server/public/app.js` (re-run after any UI edit). |
+| **`npm run dev`** | **ONE-COMMAND FULL STACK LAUNCHER (with `nodemon` auto-reload):** Auto-detects `mongod.exe`, starts the 4-node MongoDB Replica Set (`27017–27020`), runs `initDb.js`, and launches Witness (`:9100`), Change-Stream Monitor, Auto-Sealer, and Web App (`http://127.0.0.1:5000`) in one terminal! *(Falls back to in-memory `:5055` if `mongod` is missing or `--fake` is passed.)* |
 
 ---
 
