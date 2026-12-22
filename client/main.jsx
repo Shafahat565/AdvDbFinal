@@ -52,6 +52,7 @@ function App() {
   const [fx, setFx] = useState({ rates: { USD: 1, PKR: 278.5, EUR: 0.92, GBP: 0.79, AED: 3.67 }, live: false });
   const [liveSync, setLiveSync] = useState(true);
   const prevAlertsRef = useRef(null);
+  const prevMeJsonRef = useRef('');
 
   useEffect(() => { document.documentElement.setAttribute('data-theme', theme); localStorage.setItem('cv_theme', theme); }, [theme]);
 
@@ -63,8 +64,9 @@ function App() {
         setFlash({ ok: false, text: `LIVE TAMPER ALERT: Unauthorized change detected on the ledger (${m.criticalAlerts} unacknowledged critical alert${m.criticalAlerts > 1 ? 's' : ''})! Open Change Alerts or Ledger Integrity.` });
       }
       prevAlertsRef.current = m.criticalAlerts || 0;
-      setMe(m);
-    } catch { setMe(null); }
+      const snap = JSON.stringify(m);
+      if (snap !== prevMeJsonRef.current) { prevMeJsonRef.current = snap; setMe(m); }
+    } catch { prevMeJsonRef.current = ''; setMe(null); }
     setReady(true);
   }, []);
 

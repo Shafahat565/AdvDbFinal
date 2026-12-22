@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api, qs } from './api';
 import { Gauge, Bars, Stacked, Line, SERVICE_COLORS } from './charts';
 
@@ -17,10 +17,21 @@ function exportCsv(filename, headers, rows) {
   a.click();
 }
 
-// Run an API call whenever `key` changes; show a loading state until data arrives.
+// Run an API call whenever `path` or `key` changes; silently diff on background refreshes so there is ZERO flicker!
 function useData(path, key) {
   const [data, setData] = useState(null), [error, setError] = useState('');
-  useEffect(() => { let live = true; setData(null); api(path).then((d) => live && setData(d)).catch((e) => live && setError(e.message)); return () => { live = false; }; }, [path, key]);
+  const lastPath = useRef(path), lastJson = useRef('');
+  useEffect(() => {
+    let live = true;
+    if (lastPath.current !== path) { lastPath.current = path; lastJson.current = ''; setData(null); }
+    api(path).then((d) => {
+      if (!live) return;
+      setError('');
+      const snap = JSON.stringify(d);
+      if (snap !== lastJson.current) { lastJson.current = snap; setData(d); }
+    }).catch((e) => live && setError(e.message));
+    return () => { live = false; };
+  }, [path, key]);
   return [data, error];
 }
 const Loading = ({ error }) => <div className="muted">{error || 'Loading…'}</div>;
