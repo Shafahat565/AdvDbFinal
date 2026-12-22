@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, setCsrf } from './api';
 import { Login, Dashboard, Findings, Costs, Integrity, Alerts, History, LabsExplorer, go } from './pages';
@@ -50,13 +50,34 @@ function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('cv_theme') || 'light');
   const [ccy, setCcy] = useState('USD');
   const [fx, setFx] = useState({ rates: { USD: 1, PKR: 278.5, EUR: 0.92, GBP: 0.79, AED: 3.67 }, live: false });
+  const [liveSync, setLiveSync] = useState(true);
+  const prevAlertsRef = useRef(null);
 
   useEffect(() => { document.documentElement.setAttribute('data-theme', theme); localStorage.setItem('cv_theme', theme); }, [theme]);
 
   const loadMe = useCallback(async () => {
-    try { const m = await api('/api/me'); setCsrf(m.csrf); setMe(m); } catch { setMe(null); }
+    try {
+      const m = await api('/api/me');
+      setCsrf(m.csrf);
+      if (prevAlertsRef.current !== null && m.criticalAlerts > prevAlertsRef.current) {
+        setFlash({ ok: false, text: `LIVE TAMPER ALERT: Unauthorized change detected on the ledger (${m.criticalAlerts} unacknowledged critical alert${m.criticalAlerts > 1 ? 's' : ''})! Open Change Alerts or Ledger Integrity.` });
+      }
+      prevAlertsRef.current = m.criticalAlerts || 0;
+      setMe(m);
+    } catch { setMe(null); }
     setReady(true);
   }, []);
+
+  useEffect(() => {
+    if (!me || !liveSync) return;
+    const id = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadMe();
+        setTick((t) => t + 1);
+      }
+    }, 3000);
+    return () => clearInterval(id);
+  }, [me, liveSync, loadMe]);
 
   useEffect(() => {
     loadMe();
@@ -134,6 +155,14 @@ function App() {
             </div>
           </div>
           <div className="topbar-right">
+            <button
+              className="icon-btn"
+              title="Auto-refresh UI every 3s so mongosh & Compass changes reflect live"
+              onClick={() => setLiveSync((v) => !v)}
+              style={{ borderColor: liveSync ? '#16a34a' : undefined, color: liveSync ? '#15803d' : undefined }}
+            >
+              {liveSync ? '● Live Sync: ON' : '○ Live Sync: OFF'}
+            </button>
             <a href="#/offers" className="live-pill"><i className="dot-live" />Live Azure API</a>
             <select className="fx-select" title="Live Currency Conversion (open.er-api.com)" value={ccy} onChange={(e) => setCcy(e.target.value)}>
               {Object.keys(SYMBOLS).map((k) => <option key={k} value={k}>{k}{k !== 'USD' && fx.rates && fx.rates[k] ? ` (${fx.rates[k]})` : ''}</option>)}
