@@ -1,7 +1,7 @@
 'use strict';
 /* Start / stop / inspect a MongoDB replica set on this computer (Windows, macOS, Linux).
-   Members: 27017, 27018, 27019 = three normal voting members (one becomes primary);
-            27020 = hidden, NON-voting member that stays N seconds behind (the "time machine" used for recovery).
+   Members: 27117, 27118, 27119 = three normal voting members (one becomes primary);
+            27120 = hidden, NON-voting member that stays N seconds behind (the "time machine" used for recovery).
    The delayed member does NOT vote and never takes part in w:majority, so it cannot slow down writes or elections.
 
      node scripts/replset.js start --delay 120      node scripts/replset.js status      node scripts/replset.js stop
@@ -32,11 +32,22 @@ async function start() {
   await withDirect(PORTS[0], async (c) => {
     try { await c.db('admin').command({ replSetGetStatus: 1 }); console.log('replica set already initiated'); }
     catch {
-      await c.db('admin').command({ replSetInitiate: { _id: 'rs0', members: [{ _id: 0, host: `localhost:${PORTS[0]}`, priority: 2 }, { _id: 1, host: `localhost:${PORTS[1]}`, priority: 1 },
-        { _id: 2, host: `localhost:${PORTS[2]}`, priority: 1 }, { _id: 3, host: `localhost:${PORTS[3]}`, priority: 0, votes: 0, hidden: true, secondaryDelaySecs: delay }] } });
-      console.log(`replica set rs0 initiated; 4th member (port 27120) is hidden, non-voting and delayed by ${delay} s`);
+      try {
+        await c.db('admin').command({ replSetInitiate: { _id: 'rs0', members: [{ _id: 0, host: `localhost:${PORTS[0]}`, priority: 2 }, { _id: 1, host: `localhost:${PORTS[1]}`, priority: 1 },
+          { _id: 2, host: `localhost:${PORTS[2]}`, priority: 1 }, { _id: 3, host: `localhost:${PORTS[3]}`, priority: 0, votes: 0, hidden: true, secondaryDelaySecs: delay }] } });
+        console.log(`replica set rs0 initiated; 4th member (port 27120) is hidden, non-voting and delayed by ${delay} s`);
+      } catch (e) {
+        if (e.code === 23 || /already initialized/i.test(e.message)) console.log('replica set already initiated');
+        else throw e;
+      }
     }
-    for (let i = 0; i < 40; i++) { if ((await c.db('admin').command({ hello: 1 })).isWritablePrimary) return console.log('primary is ready on port', PORTS[0]); await sleep(1000); }
+    for (let i = 0; i < 40; i++) {
+      for (const p of PORTS.slice(0, 3)) {
+        const isPrimary = await withDirect(p, (cl) => cl.db('admin').command({ hello: 1 })).then((h) => h.isWritablePrimary, () => false);
+        if (isPrimary) return console.log('primary is ready on port', p);
+      }
+      await sleep(1000);
+    }
     console.log('WARNING: no primary elected yet - run "status" in a few seconds');
   });
 }
@@ -52,14 +63,14 @@ async function stepdown() {
     try {
       const h = await withDirect(port, (c) => c.db('admin').command({ hello: 1 }));
       if (h.isWritablePrimary) {
-        console.log(`Found PRIMARY on port ${port}; running replSetStepDown(${secs}) (Lab 11 Task 4)...`);
+        console.log(`Found PRIMARY on port ${port}; running replSetStepDown(${secs})...`);
         await withDirect(port, (c) => c.db('admin').command({ replSetStepDown: secs })).catch(() => {});
         await sleep(3000);
         return status();
       }
     } catch { /* ignore down node */ }
   }
-  console.log('No writable PRIMARY found on ports 27017-27019.');
+  console.log('No writable PRIMARY found on ports 27117-27119.');
 }
 async function stop() { for (const port of PORTS) { await withDirect(port, (c) => c.db('admin').command({ shutdown: 1, force: true })).catch(() => {}); console.log(`stopped port ${port}`); } }
 run(async () => { const a = args[0]; if (a === 'start') await start(); else if (a === 'status') await status(); else if (a === 'stepdown') await stepdown(); else if (a === 'stop') await stop(); else console.log('usage: node scripts/replset.js start|status|stepdown|stop [--delay 120] [--seconds 60] [--mongod path]'); });
