@@ -98,7 +98,8 @@ const nodemonBin = () => path.join(ROOT, 'node_modules', 'nodemon', 'bin', 'node
   console.log('  ChainVault FinOps — FULL STACK RUNNING (with nodemon auto-reload)');
   console.log('  Web App       : http://127.0.0.1:5000   (admin / admin123)');
   console.log('  Witness       : http://127.0.0.1:9100   (external Merkle anchor)');
-  console.log('  MongoDB rs0   : 27017-27019 (voting) + 27020 (hidden 120s delayed)');
+  console.log('  MongoDB rs0   : 27117-27119 (voting) + 27120 (hidden 120s delayed)');
+  console.log('  Compass URI   : mongodb://localhost:27117,localhost:27118,localhost:27119/?replicaSet=rs0');
   console.log('  Workers       : Change-Stream Monitor + Auto-Sealer active');
   console.log('  Press Ctrl+C to stop services.');
   console.log('========================================================================\n');

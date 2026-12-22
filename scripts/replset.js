@@ -8,7 +8,7 @@
    Needs the `mongod` program (MongoDB Community Server) on PATH, or pass --mongod "C:/path/to/mongod.exe".          */
 const { spawn } = require('child_process'), path = require('path'), fs = require('fs');
 const { MongoClient } = require('mongodb'); const { opt, run, args } = require('./_common');
-const PORTS = [27017, 27018, 27019, 27020], sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PORTS = [27117, 27118, 27119, 27120], sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const direct = (port) => new MongoClient(`mongodb://localhost:${port}`, { directConnection: true, serverSelectionTimeoutMS: 2500 });
 async function withDirect(port, fn) { const c = direct(port); try { return await fn(c); } finally { await c.close().catch(() => {}); } }
 
@@ -23,13 +23,18 @@ async function start() {
       console.log(`started mongod on port ${port}  (data: ${dbpath})`);
     });
   }));
-  await sleep(4000);
+  // Wait until all 4 mongod instances respond to ping (first boot on Windows can take 8-15 s)
+  for (let t = 0; t < 30; t++) {
+    const up = await Promise.all(PORTS.map((port) => withDirect(port, (c) => c.db('admin').command({ ping: 1 })).then(() => true, () => false)));
+    if (up.every(Boolean)) break;
+    await sleep(1000);
+  }
   await withDirect(PORTS[0], async (c) => {
     try { await c.db('admin').command({ replSetGetStatus: 1 }); console.log('replica set already initiated'); }
     catch {
       await c.db('admin').command({ replSetInitiate: { _id: 'rs0', members: [{ _id: 0, host: `localhost:${PORTS[0]}`, priority: 2 }, { _id: 1, host: `localhost:${PORTS[1]}`, priority: 1 },
         { _id: 2, host: `localhost:${PORTS[2]}`, priority: 1 }, { _id: 3, host: `localhost:${PORTS[3]}`, priority: 0, votes: 0, hidden: true, secondaryDelaySecs: delay }] } });
-      console.log(`replica set rs0 initiated; 4th member (port 27020) is hidden, non-voting and delayed by ${delay} s`);
+      console.log(`replica set rs0 initiated; 4th member (port 27120) is hidden, non-voting and delayed by ${delay} s`);
     }
     for (let i = 0; i < 40; i++) { if ((await c.db('admin').command({ hello: 1 })).isWritablePrimary) return console.log('primary is ready on port', PORTS[0]); await sleep(1000); }
     console.log('WARNING: no primary elected yet - run "status" in a few seconds');
