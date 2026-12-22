@@ -34,15 +34,47 @@ export function Controls({ me, items, run }) {
 export function Login({ onLogin }) {
   const [u, setU] = useState(''), [p, setP] = useState(''), [err, setErr] = useState('');
   const submit = async (e) => { e.preventDefault(); try { onLogin(await api('/api/login', { method: 'POST', body: { username: u, password: p } })); } catch (x) { setErr(x.message); } };
-  return (<div className="login-wrap"><div className="card login">
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-      <div className="rail-logo">CV</div>
-      <div><h1 style={{ margin: 0, fontSize: 19 }}>ChainVault FinOps</h1><div className="muted">Tamper-Evident Cloud Cost Workspace</div></div>
+  const fill = (user, pw) => { setU(user); setP(pw); setErr(''); };
+  return (
+    <div className="auth-page">
+      <div className="auth-hero">
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div className="rail-logo" style={{ background: 'linear-gradient(135deg,#1D63ED,#0D1117)', border: '1px solid #38BDF8' }}>CV</div>
+            <div><b style={{ fontSize: 18 }}>ChainVault</b><span className="brand-sub-tag">FinOps Engine</span></div>
+          </div>
+          <h1>Cloud FinOps Governance on a Tamper-Evident MongoDB Database</h1>
+          <p>Detect cloud waste, track live Azure retail prices &amp; FX rates, run dynamic MongoDB CRUD, and cryptographically verify every audit record against an external witness.</p>
+          <div className="auth-feats">
+            <div className="auth-feat"><strong>Two-Layer Cryptographic Integrity</strong><span>SHA-256 per-record hash chains + minute Merkle batches anchored in an independent witness.</span></div>
+            <div className="auth-feat"><strong>Live Cloud Pricing &amp; Dynamic CRUD</strong><span>Real-time Azure Retail Prices, live PKR/EUR/GBP FX conversion, and full Resource, Policy &amp; Offer CRUD.</span></div>
+            <div className="auth-feat"><strong>ACID Transactions, OCC &amp; 4-Node Replica Set</strong><span>Snapshot transactions, atomic $inc + $gte guards, lock-free version OCC, and 120s delayed surgical recovery.</span></div>
+          </div>
+        </div>
+        <div style={{ fontSize: 12, color: '#94a3b8' }}>MERN Stack · MongoDB Replica Set rs0 · Zero-Dependency Witness</div>
+      </div>
+      <div className="auth-panel">
+        <div className="auth-box">
+          <h2 style={{ fontSize: 22, marginBottom: 4 }}>Sign in</h2>
+          <p className="muted" style={{ marginTop: 0 }}>Enter your workspace credentials to continue</p>
+          {err && <div className="flash error">{err}</div>}
+          <form onSubmit={submit}>
+            <label>Username</label><input value={u} onChange={(e) => setU(e.target.value)} autoFocus />
+            <label>Password</label><input type="password" value={p} onChange={(e) => setP(e.target.value)} />
+            <button className="navy" style={{ width: '100%', justifyContent: 'center', padding: 10, marginTop: 14, fontSize: 14 }} type="submit">Sign in</button>
+          </form>
+          <div style={{ marginTop: 16 }}>
+            <div className="muted" style={{ fontSize: 11.5, fontWeight: 600 }}>Quick-fill demo accounts:</div>
+            <div className="demo-chips">
+              <button type="button" className="demo-chip" onClick={() => fill('admin', 'admin123')}>admin (Full + Recovery)</button>
+              <button type="button" className="demo-chip" onClick={() => fill('analyst', 'analyst123')}>analyst (CRUD + Scan)</button>
+              <button type="button" className="demo-chip" onClick={() => fill('reviewer', 'reviewer123')}>reviewer (Read-Only)</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
-    {err && <div className="flash error">{err}</div>}
-    <form onSubmit={submit}><label>Username</label><input value={u} onChange={(e) => setU(e.target.value)} autoFocus /><label>Password</label>
-      <input type="password" value={p} onChange={(e) => setP(e.target.value)} /><button className="navy" style={{ width: '100%', justifyContent: 'center', padding: 9 }} type="submit">Sign in</button></form>
-    <p className="muted" style={{ marginTop: 14, marginBottom: 0 }}>Demo accounts: <code>analyst / analyst123</code>, <code>reviewer / reviewer123</code>, <code>admin / admin123</code></p></div></div>);
+  );
 }
 
 export function Dashboard({ me, run, key_, fmtMoney = money }) {
@@ -54,11 +86,27 @@ export function Dashboard({ me, run, key_, fmtMoney = money }) {
       : <div className="banner neutral">Integrity not verified yet in this session. Open the Integrity page and press “Verify now”.</div>}
     {!last ? <div className="card"><h2>No scan yet</h2><p>Load the demo data, then run a scan.</p><Controls me={me} run={run} items={['load', 'scan', 'fix1', 'fix2', 'seal']} /></div> : <>
       <div className="grid kpis">
-        <div className="card" style={{ textAlign: 'center' }}><Gauge score={last.score} /><div className="l muted">FinOps health score</div></div>
-        <div className="card kpi"><div className="l">Spend this month</div><div className={`v ${budget.variancePct > 0 ? 'red' : 'green'}`}>{fmtMoney(budget.spent)}</div><div className="l">forecast {fmtMoney(budget.forecast)} vs budget {fmtMoney(budget.budget)} ({budget.variancePct > 0 ? '+' : ''}{Math.round(budget.variancePct)} %)</div></div>
-        <div className="card kpi"><div className="l">Potential saving</div><div className="v green">{fmtMoney(last.estimatedMonthlySaving)}</div><div className="l">per month (estimate)</div></div>
-        <div className="card kpi"><div className="l">Tag coverage</div><div className={`v ${coverage >= 90 ? 'green' : 'orange'}`}>{coverage} %</div><div className="l">goal: 90 % or more</div></div>
-        <div className="card kpi"><div className="l">Open findings</div><div className="v navy">{last.open}</div><div className="l">{last.bySeverity.High} high · {last.bySeverity.Medium} medium · {last.bySeverity.Low} low</div></div></div>
+        <div className="card" style={{ textAlign: 'center' }}><Gauge score={last.score} /><div className="l muted" style={{ fontWeight: 600 }}>FinOps Health Score</div></div>
+        <div className="card kpi kpi-card">
+          <div className="kpi-top"><span className={`kpi-icon ${budget.variancePct > 0 ? 'red' : 'green'}`}>$</span><span className={`pill ${budget.variancePct > 0 ? 'OPEN' : 'ok'}`}>{budget.variancePct > 0 ? '+' : ''}{Math.round(budget.variancePct)}% vs budget</span></div>
+          <div className="kpi-body"><div><div className="l">Spend this month</div><div className={`v ${budget.variancePct > 0 ? 'red' : 'green'}`}>{fmtMoney(budget.spent)}</div><div className="l">forecast {fmtMoney(budget.forecast)} / {fmtMoney(budget.budget)}</div></div>
+            <svg className="spark" viewBox="0 0 74 34" fill="none"><path d="M2 28 C16 24, 24 14, 38 18 C50 21, 58 8, 72 4" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" /></svg></div>
+        </div>
+        <div className="card kpi kpi-card">
+          <div className="kpi-top"><span className="kpi-icon amber">★</span><span className="pill ok">Monthly Est.</span></div>
+          <div className="kpi-body"><div><div className="l">Potential saving</div><div className="v green">{fmtMoney(last.estimatedMonthlySaving)}</div><div className="l"><a href="#/offers">Compare live offers →</a></div></div>
+            <svg className="spark" viewBox="0 0 74 34" fill="none"><path d="M2 26 C18 28, 28 18, 42 15 C54 12, 62 6, 72 5" stroke="#F59E0B" strokeWidth="2.5" strokeLinecap="round" /></svg></div>
+        </div>
+        <div className="card kpi kpi-card">
+          <div className="kpi-top"><span className="kpi-icon blue">%</span><span className={`pill ${coverage >= 90 ? 'ok' : 'warn'}`}>Goal 90%+</span></div>
+          <div className="kpi-body"><div><div className="l">Tag coverage</div><div className={`v ${coverage >= 90 ? 'green' : 'orange'}`}>{coverage} %</div><div className="l">{last.open} open ({last.bySeverity.High} high)</div></div>
+            <svg className="spark" viewBox="0 0 74 34" fill="none"><path d="M2 24 C16 26, 28 20, 40 16 C52 12, 62 10, 72 6" stroke="#2563EB" strokeWidth="2.5" strokeLinecap="round" /></svg></div>
+        </div>
+        <div className="card kpi kpi-card">
+          <div className="kpi-top"><span className="kpi-icon red">!</span><span className="pill info">Open Issues</span></div>
+          <div className="kpi-body"><div><div className="l">Open findings</div><div className="v navy">{last.open}</div><div className="l">{last.bySeverity.High}H · {last.bySeverity.Medium}M · {last.bySeverity.Low}L</div></div></div>
+        </div>
+      </div>
       <div className="grid two" style={{ marginTop: 14 }}>
         <div className="card"><h2>Score of the last scans</h2><Bars data={trend} /></div>
         <div className="card"><h2>Fix these first</h2><table><thead><tr><th>Rule</th><th>Resource</th><th>Severity</th><th>Saving / mo</th></tr></thead><tbody>
@@ -217,10 +265,10 @@ export function LabsExplorer({ me, key_ }) {
   };
 
   return (<>
-    <h1>Resources & MongoDB Lab Explorer</h1>
-    <p className="muted sub">Interactive workbench for CSC316 MongoDB coursework (Labs 1, 3, 4, 5, 10, 11). Every action displays the exact MongoDB query executed.</p>
+    <h1>DB Query &amp; Architecture Studio</h1>
+    <p className="muted sub">Interactive MongoDB workbench for CRUD, advanced querying, data modeling, schema design patterns, concurrency control, and replica-set consistency. Every action displays the exact <code>mongosh</code> query executed.</p>
     <div className="chips" style={{ marginBottom: 14 }}>
-      {[['queries', 'Labs 1 & 3 · CRUD & Queries'], ['modeling', 'Lab 4 · Modeling & M:N'], ['patterns', 'Lab 5 · Schema Patterns'], ['concurrency', 'Lab 10 · Atomic $inc & OCC'], ['cluster', 'Lab 11 · Replica Set & CAP']].map(([k, label]) => (
+      {[['queries', 'CRUD & Advanced Queries'], ['modeling', 'Data Modeling & M:N'], ['patterns', 'Schema Design Patterns'], ['concurrency', 'Atomicity & OCC'], ['cluster', 'Replica Set & CAP']].map(([k, label]) => (
         <a key={k} href="#/labs" className={tab === k ? 'on' : ''} onClick={(e) => { e.preventDefault(); setTab(k); setMsg(null); }}>{label}</a>
       ))}
     </div>
@@ -229,7 +277,7 @@ export function LabsExplorer({ me, key_ }) {
     {tab === 'queries' && <>
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-          <h2 style={{ margin: 0 }}>Lab 1 & 3 · Dynamic Resource Inventory CRUD & Query Builder</h2>
+          <h2 style={{ margin: 0 }}>Dynamic Resource Inventory CRUD &amp; Query Builder</h2>
           {me.can.load && <button className="teal sm" onClick={() => setShowAddRes((s) => !s)}>{showAddRes ? 'Close Form' : '+ Add Resource (insertOne)'}</button>}
         </div>
         {showAddRes && (
@@ -256,7 +304,7 @@ export function LabsExplorer({ me, key_ }) {
           </form>
         )}
         <div style={{ marginBottom: 10, padding: '8px 10px', background: 'var(--surface-2)', borderRadius: 8, border: '1px solid var(--border-soft)' }}>
-          <div className="muted" style={{ fontSize: 11, fontWeight: 700, marginBottom: 6, textTransform: 'uppercase' }}>1-Click CSC316 Lab 3 Query Presets</div>
+          <div className="muted" style={{ fontSize: 11, fontWeight: 700, marginBottom: 6, textTransform: 'uppercase' }}>1-Click MongoDB Query Operator Presets</div>
           <div className="actions">
             {QUERY_PRESETS.map(([label, preset]) => (
               <button key={label} type="button" className="ghost sm" onClick={() => { setQ(preset); act(() => loadQueries(preset)); }}>{label}</button>
@@ -306,7 +354,7 @@ export function LabsExplorer({ me, key_ }) {
         </tbody></table>}
       </div>
       <div className="card" style={{ marginTop: 14 }}>
-        <h2>Lab 1 Safe Bulk Cleanup (Preview with find() before deleteMany())</h2>
+        <h2>Safe Bulk Cleanup (Preview with <code>find()</code> before <code>deleteMany()</code>)</h2>
         <div className="actions">
           <select value={cleanupKind} onChange={(e) => setCleanupKind(e.target.value)}>
             <option value="old_snapshots">Old snapshots (ageDays &gt; 90)</option>
@@ -322,7 +370,7 @@ export function LabsExplorer({ me, key_ }) {
 
     {tab === 'modeling' && polData && <>
       <div className="card" style={{ marginBottom: 14 }}>
-        <h2>Lab 4 · Master FinOps Policies CRUD (<code>finops_policies</code>)</h2>
+        <h2>Master FinOps Policies CRUD (<code>finops_policies</code>)</h2>
         {me.can.load && <form className="actions" style={{ marginBottom: 10 }} onSubmit={(e) => {
           e.preventDefault();
           act(async () => {
@@ -361,7 +409,7 @@ export function LabsExplorer({ me, key_ }) {
         </tbody></table>
       </div>
       <div className="card">
-        <h2>Lab 4 · M:N Junction Collection (<code>policy_assignments</code>) & Unique Compound Index (E11000)</h2>
+        <h2>M:N Junction Collection (<code>policy_assignments</code>) &amp; Unique Compound Index (E11000)</h2>
         <p className="muted">Unique index on <code>(resourceId, policyCode, quarter)</code> blocks duplicate assignments with MongoDB error E11000 (HTTP 409).</p>
         {me.can.load && <div className="actions" style={{ marginBottom: 10 }}>
           <input type="text" value={polForm.resourceId} onChange={(e) => setPolForm({ ...polForm, resourceId: e.target.value })} placeholder="resourceId" />
@@ -403,7 +451,7 @@ export function LabsExplorer({ me, key_ }) {
     {tab === 'concurrency' && budgetDoc && <>
       <div className="grid cols2">
         <div className="card">
-          <h2>Lab 10 · Atomic <code>$inc</code> + Conditional <code>$gte</code> Guard</h2>
+          <h2>Atomic <code>$inc</code> + Conditional <code>$gte</code> Guard</h2>
           <p className="muted">Available Reserve: <b>{money(budgetDoc.availableReserve || 0)}</b> · Allocated: <b>{money(budgetDoc.allocatedTotal || 0)}</b></p>
           <div className="actions">
             <input type="number" value={allocAmt} onChange={(e) => setAllocAmt(e.target.value)} style={{ width: 95 }} />
@@ -414,7 +462,7 @@ export function LabsExplorer({ me, key_ }) {
           <p className="muted" style={{ marginTop: 8 }}>Try an amount greater than the available reserve to see <code>matchedCount: 0</code> prevent negative balance atomically.</p>
         </div>
         <div className="card">
-          <h2>Lab 10 · Optimistic Concurrency Control (OCC)</h2>
+          <h2>Optimistic Concurrency Control (OCC — <code>version</code> field)</h2>
           <p className="muted">Current Budget: <b>{money(budgetDoc.monthlyBudget)}</b> · Current Version: <b>v{budgetDoc.version || 1}</b></p>
           <div className="actions">
             <input type="number" placeholder="expectedVersion" style={{ width: 80 }} value={occForm.expectedVersion} onChange={(e) => setOccForm({ ...occForm, expectedVersion: e.target.value })} />
@@ -429,7 +477,7 @@ export function LabsExplorer({ me, key_ }) {
 
     {tab === 'cluster' && cluster && <>
       <div className="card">
-        <h2>Lab 11 · Replica Set Topology, Read Preferences & CAP Theorem</h2>
+        <h2>Replica Set Topology, Read Preferences &amp; CAP Theorem</h2>
         <div className="actions" style={{ marginBottom: 10 }}>
           <select value={readPref} onChange={(e) => { setReadPref(e.target.value); loadCluster(e.target.value); }}>
             <option value="primary">readPref("primary") — Strong Consistency</option>

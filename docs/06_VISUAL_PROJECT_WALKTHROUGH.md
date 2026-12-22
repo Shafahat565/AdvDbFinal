@@ -69,50 +69,50 @@ This section walks through **ChainVault FinOps** from start to finish using **14
 
 ---
 
-## Step 7: Resources & Labs — 1-Click Lab 3 Query Builder (`$elemMatch` vs Dot-Notation Pitfall)
+## Step 7: DB Query Studio — Nested, Array, `$elemMatch` vs Dot-Notation Pitfall & Inline CRUD
 
-![Resources Query Builder demonstrating Dot-Notation Pitfall vs $elemMatch and Inline CRUD](screenshots/07_labs_query_builder_elemMatch.png)
+![DB Query Studio demonstrating Dot-Notation Pitfall vs $elemMatch and Inline CRUD](screenshots/07_labs_query_builder_elemMatch.png)
 
-- **What is shown:** The **Resources & Labs** workbench with **7 one-click Lab 3 Query Presets**, dropdown filters, **+ Add Resource (`insertOne`)**, inline **Edit / Delete** on every row, **Safe Bulk Cleanup (`Preview find()` -> `Execute deleteMany()`)**, and the dark **MongoDB Query Box** (with **Copy `mongosh`**). Here, clicking **⚠ Dot-Notation Pitfall (FO-04)** proves how dot notation falsely matches `vm-dev-02` (because `FO-01` passed while `FO-04` failed!), whereas **`$elemMatch`** enforces both conditions on the **same** array element.
-- **DB Concepts Demonstrated:** **Lab 1** (Full CRUD + Preview-Before-Delete), **Lab 3** (Nested dot notation, `$in`, `$all`, `$size`, **`$elemMatch`**, `$exists`, `$type`, Projection `_id: 0`, Multi-field `sort`, `limit`), and **Lab 4** (dot-notation `$set` on `tags.env` & `ownerProfile.region`).
-
----
-
-## Step 8: Lab 4 Data Modeling — Policies CRUD & M:N Unique Compound Key (`E11000`)
-
-![Lab 4 Policies CRUD and M:N Policy Assignments blocking duplicate with E11000](screenshots/08_labs_modeling_e11000.png)
-
-- **What is shown:** Full CRUD over the master `finops_policies` catalog (Create, Edit, Delete with cascade unlink) alongside the **M:N junction collection** (`policy_assignments`). Clicking **Assign Policy** for an existing `(web-prod-1, POL-TAG, 2026-Q4)` pair triggers MongoDB's **`E11000 duplicate key error`** on unique compound index `uq_res_policy_quarter`, displayed as a clear red HTTP `409 Conflict` banner!
-- **DB Concepts Demonstrated:** **Lab 4** (M:N Junction Collection, Relationship Metadata, and Unique Compound Index Enforcement).
+- **What is shown:** The **DB Query & Architecture Studio** with **7 one-click MongoDB Query Operator Presets**, dropdown filters, **+ Add Resource (`insertOne`)**, inline **Edit / Delete** on every row, **Safe Bulk Cleanup (`Preview find()` -> `Execute deleteMany()`)**, and the dark **MongoDB Query Box** (with **Copy `mongosh`**). Here, clicking **⚠ Dot-Notation Pitfall (FO-04)** proves how dot notation falsely matches `vm-dev-02` (because `FO-01` passed while `FO-04` failed!), whereas **`$elemMatch`** enforces both conditions on the **same** array element.
+- **DB Concepts Demonstrated:** **Full CRUD & Safe Preview-Before-Delete**, **Nested Dot Notation, `$in`, `$all`, `$size`, `$elemMatch`, `$exists`, `$type`, Projection (`_id: 0`), Multi-Field `sort` & `limit`**, and **Dot-Notation Partial `$set` Updates**.
 
 ---
 
-## Step 9: Lab 5 Schema Patterns — Computed, Subset & Bucket Rollover
+## Step 8: Data Modeling — Policies CRUD & M:N Unique Compound Index (`E11000`)
 
-![Lab 5 Computed project_stats, Subset dashboard_views, and Bucket metric_buckets](screenshots/09_labs_schema_patterns.png)
+![Policies CRUD and M:N Policy Assignments blocking duplicate with E11000](screenshots/08_labs_modeling_e11000.png)
+
+- **What is shown:** Full CRUD over the master `finops_policies` catalog (Create, Edit, Delete with referential cleanup) alongside the **M:N junction collection** (`policy_assignments`). Clicking **Assign Policy** for an existing `(web-prod-1, POL-TAG, 2026-Q4)` pair triggers MongoDB's **`E11000 duplicate key error`** on unique compound index `uq_res_policy_quarter`, displayed as a clear red HTTP `409 Conflict` banner!
+- **DB Concepts Demonstrated:** **M:N Junction Collection**, **Relationship Metadata**, **1:1 Embedded vs 1:N Referenced Modeling**, and **Unique Compound Index Enforcement (`E11000`)**.
+
+---
+
+## Step 9: Schema Design Patterns — Computed, Subset & Bucket Rollover
+
+![Computed project_stats, Subset dashboard_views, and Bucket metric_buckets](screenshots/09_labs_schema_patterns.png)
 
 - **What is shown:** Live JSON inspection of `project_stats` (**Computed Pattern**: `totalScans: 2`, `scoreSum: 88`, `avgScore: 44` updated in one atomic aggregation-pipeline write), `dashboard_views` (**Subset Pattern**: top 5 open findings for single-read dashboard loads), and `metric_buckets` (**Bucket Pattern**: clicking **Append Telemetry Reading** executes `$push` + `$inc: { count: 1 }` and automatically rolls over to `bucketNo: 3` when capacity reaches 5!).
-- **DB Concepts Demonstrated:** **Lab 5** (Denormalization, Bucket Pattern, Computed Atomic Pipeline, and Subset Pattern).
+- **DB Concepts Demonstrated:** **Denormalization Snapshots**, **Bucket Pattern**, **Computed Atomic Pipeline Update**, and **Subset Pattern**.
 
 ---
 
-## Step 10: Lab 10 Concurrency — Atomic `$inc + $gte` Guard & OCC `409 Conflict`
+## Step 10: Concurrency Control — Atomic `$inc + $gte` Guard & OCC (`409 Conflict`)
 
-![Lab 10 Atomic Reserve Allocation and Optimistic Concurrency Control 409 Conflict](screenshots/10_labs_concurrency_occ_409.png)
+![Atomic Reserve Allocation and Optimistic Concurrency Control 409 Conflict](screenshots/10_labs_concurrency_occ_409.png)
 
 - **What is shown:** Two live concurrency panels on `budgets`:
   1. **Atomic `$inc` + `$gte` Guard:** Allocates \$100 from the reserve (reducing \$350 -> \$250), offers **`+ Top Up $200`**, and blocks over-allocation atomically (`matchedCount: 0` -> HTTP 409) so reserve can never go negative.
   2. **Optimistic Concurrency Control (OCC):** Updating with `expectedVersion: 1` increments the document to `v2`; clicking **⚡ Test Stale Version (409)** immediately triggers the red **OCC Conflict (409)** banner with the exact `mongosh` filter `{ project: "demo-co", version: 1 }` shown below!
-- **DB Concepts Demonstrated:** **Lab 10** (Single-Document Atomicity, Consistency via `$gte` Filter, Isolation via Lock-Free OCC `version`).
+- **DB Concepts Demonstrated:** **Single-Document Atomicity**, **Consistency via Conditional `$gte` Filter**, and **Isolation via Lock-Free OCC (`version`)**.
 
 ---
 
-## Step 11: Lab 11 Replica Set Topology, Read Preferences & CAP Theorem
+## Step 11: Distributed Consistency — Replica Set Topology, Read Preferences & CAP Theorem
 
-![Lab 11 Replica Set 4-Node Topology, readPref Switcher and CAP Profile](screenshots/11_labs_cluster_cap.png)
+![Replica Set 4-Node Topology, readPref Switcher and CAP Profile](screenshots/11_labs_cluster_cap.png)
 
 - **What is shown:** Live replica-set membership table (`27017 PRIMARY`, `27018/27019 SECONDARY` voting members with majority = 2 of 3, and `27020` hidden non-voting 120s delayed recovery node), interactive `readPref("primary")` vs `readPref("secondaryPreferred")` switcher, and the explicit **CP vs AP** CAP profile.
-- **DB Concepts Demonstrated:** **Lab 11** (Replica Set, Asynchronous Oplog Replication, Read Preferences, Failover Elections, and CAP Theorem).
+- **DB Concepts Demonstrated:** **Replica Set Architecture**, **Asynchronous Oplog Replication**, **Read Preferences**, **Failover Elections**, and **CAP Theorem (CP vs AP)**.
 
 ---
 

@@ -19,12 +19,29 @@ const Icon = ({ name }) => {
   return <svg viewBox="0 0 24 24" fill="currentColor"><path d={paths[name] || paths.dashboard} /></svg>;
 };
 
+const BrandLogo = () => (
+  <svg width="36" height="36" viewBox="0 0 44 44" fill="none" aria-hidden="true">
+    <rect x="1.5" y="1.5" width="41" height="41" rx="9" fill="url(#cvRectBg)" stroke="#38BDF8" strokeWidth="1.5" />
+    <rect x="12" y="12" width="20" height="20" rx="2.5" stroke="#60A5FA" strokeWidth="1.4" strokeOpacity="0.8" />
+    <circle cx="12" cy="12" r="4.3" fill="#0D1117" stroke="#FFFFFF" strokeWidth="1.8" strokeDasharray="2.4 1.5" />
+    <circle cx="12" cy="12" r="1.6" fill="#38BDF8" />
+    <circle cx="32" cy="12" r="4.3" fill="#0D1117" stroke="#7DD3FC" strokeWidth="1.8" strokeDasharray="2.4 1.5" />
+    <circle cx="32" cy="12" r="1.6" fill="#FFFFFF" />
+    <circle cx="12" cy="32" r="4.3" fill="#0D1117" stroke="#7DD3FC" strokeWidth="1.8" strokeDasharray="2.4 1.5" />
+    <circle cx="12" cy="32" r="1.6" fill="#FFFFFF" />
+    <circle cx="32" cy="32" r="4.3" fill="#0D1117" stroke="#FFFFFF" strokeWidth="1.8" strokeDasharray="2.4 1.5" />
+    <circle cx="32" cy="32" r="1.6" fill="#38BDF8" />
+    <rect x="19" y="19" width="6" height="6" rx="1.5" fill="#38BDF8" />
+    <defs><linearGradient id="cvRectBg" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop stopColor="#1D63ED" /><stop offset="1" stopColor="#0D1117" /></linearGradient></defs>
+  </svg>
+);
+
 const NAV_GROUPS = [
-  ['Workspace', [['dashboard', 'Dashboard'], ['offers', 'Cloud Offers', 'LIVE'], ['costs', 'Cost Analytics']]],
-  ['Cloud & Data', [['findings', 'Findings'], ['labs', 'Resources & Labs']]],
-  ['Security & Ledger', [['integrity', 'Integrity & Proofs'], ['alerts', 'Change Alerts']]],
+  ['Workspace', [['dashboard', 'Dashboard'], ['offers', 'Live Cloud Rates', 'LIVE'], ['costs', 'Costs & Spend']]],
+  ['Data & Governance', [['findings', 'Findings'], ['labs', 'DB Query Studio']]],
+  ['Security & Ledger', [['integrity', 'Ledger Integrity'], ['alerts', 'Change Alerts']]],
 ];
-const TITLES = { dashboard: 'FinOps Overview', offers: 'Cloud Offers & Live APIs', costs: 'Cost Analytics', findings: 'Rule Findings', labs: 'Resources & MongoDB Labs', integrity: 'Cryptographic Integrity', alerts: 'Change-Stream Alerts', history: 'Hash-Chain History' };
+const TITLES = { dashboard: 'FinOps Overview', offers: 'Live Cloud Offers & Rates', costs: 'Costs & Allocation', findings: 'Rule Findings', labs: 'DB Query & Pattern Studio', integrity: 'Ledger Integrity & Proofs', alerts: 'Change-Stream Alerts', history: 'Hash-Chain History' };
 
 function route() { const [path, q = ''] = window.location.hash.replace(/^#\/?/, '').split('?'); return { page: path || 'dashboard', query: Object.fromEntries(new URLSearchParams(q)) }; }
 
@@ -75,8 +92,8 @@ function App() {
     <div className="shell">
       <aside className="rail">
         <div className="rail-brand">
-          <div className="rail-logo">CV</div>
-          <div><b>ChainVault</b><span>FinOps + MongoDB</span></div>
+          <BrandLogo />
+          <div><b>ChainVault</b><span className="brand-sub-tag">FinOps Engine</span></div>
         </div>
         {NAV_GROUPS.map(([group, items]) => (
           <React.Fragment key={group}>
@@ -91,12 +108,17 @@ function App() {
             ))}
           </React.Fragment>
         ))}
+        <div className="side-promo">
+          <div className="side-promo-title">Live Azure Retail Prices</div>
+          <p className="side-promo-text">Check real-time Spot discounts &amp; PKR/USD exchange rates.</p>
+          <a href="#/offers">Explore Rates →</a>
+        </div>
         <div className="rail-foot">
           <div className="engine-pill"><i className="dot-live" /><span>MongoDB rs0 · CP Mode</span></div>
           <div className="user-row">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span className="avatar">{me.user.name[0]}</span>
-              <div className="u-txt"><div style={{ color: '#fff', fontWeight: 600, fontSize: 12.5 }}>{me.user.name}</div><div style={{ color: 'var(--rail-mute)', fontSize: 11 }}>{me.user.role}</div></div>
+              <span className="avatar">{me.user.name.slice(0, 2)}</span>
+              <div className="u-txt"><div style={{ color: '#fff', fontWeight: 600, fontSize: 12.5 }}>{me.user.name}</div><div style={{ color: 'var(--rail-mute)', fontSize: 11 }}>{me.user.role} · {me.project}</div></div>
             </div>
             <a href="#/" onClick={logout} style={{ color: 'var(--rail-mute)', fontSize: 12 }}>Sign out</a>
           </div>
@@ -106,9 +128,13 @@ function App() {
       <div className="workspace">
         <header className="topbar">
           <div className="topbar-left">
-            <div className="crumb"><span>{me.project}</span><span>/</span><b>{TITLES[r.page] || 'Dashboard'}</b></div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--ink)' }}>Welcome, {me.user.name[0].toUpperCase() + me.user.name.slice(1)} · {TITLES[r.page] || 'Dashboard'}</div>
+              <div className="muted" style={{ fontSize: 11.5 }}>Cloud spending, live Azure offers, dynamic MongoDB CRUD &amp; tamper-evident ledger</div>
+            </div>
           </div>
           <div className="topbar-right">
+            <a href="#/offers" className="live-pill"><i className="dot-live" />Live Azure API</a>
             <select className="fx-select" title="Live Currency Conversion (open.er-api.com)" value={ccy} onChange={(e) => setCcy(e.target.value)}>
               {Object.keys(SYMBOLS).map((k) => <option key={k} value={k}>{k}{k !== 'USD' && fx.rates && fx.rates[k] ? ` (${fx.rates[k]})` : ''}</option>)}
             </select>

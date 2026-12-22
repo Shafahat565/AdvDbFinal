@@ -151,7 +151,7 @@ async function listOffers(store, project, q = {}) {
   return {
     offers, stats, fx: cachedRates,
     querySpec: {
-      lab: 'Lab 1 & 3 (Dynamic Offers Query)',
+      lab: 'Filtered Query + Projection + Sort',
       operation: 'find + projection + sort + limit',
       mongosh: `db.cloud_offers.find(${JSON.stringify(filter)}, { _id: 0 }).sort(${JSON.stringify(sort)}).limit(50)`,
     },
@@ -184,7 +184,7 @@ async function createOffer(store, project, body) {
   try {
     const res = await store.cloud_offers.insertOne(doc);
     return { insertedId: res.insertedId, offer: doc,
-      querySpec: { lab: 'Lab 1 (Dynamic Offer Create)', operation: 'insertOne', mongosh: `db.cloud_offers.insertOne(${JSON.stringify({ offerId, provider: doc.provider, skuName, monthlyUSD: doc.monthlyUSD, discountPct: doc.discountPct })})` } };
+      querySpec: { lab: 'Document Create (Unique Index)', operation: 'insertOne', mongosh: `db.cloud_offers.insertOne(${JSON.stringify({ offerId, provider: doc.provider, skuName, monthlyUSD: doc.monthlyUSD, discountPct: doc.discountPct })})` } };
   } catch (e) {
     if (e.code === 11000) throw Object.assign(new Error(`Duplicate offerId '${offerId}' blocked by unique index uq_offer_id (E11000)`), { status: 409 });
     throw e;
@@ -207,14 +207,14 @@ async function updateOffer(store, project, offerId, body) {
   if (res.matchedCount === 0) throw Object.assign(new Error(`Offer '${offerId}' not found`), { status: 404 });
   const offer = await store.cloud_offers.findOne(filter, { projection: { _id: 0 } });
   return { matchedCount: res.matchedCount, modifiedCount: res.modifiedCount, offer,
-    querySpec: { lab: 'Lab 1 (Dynamic Offer Update)', operation: 'updateOne ($set)', mongosh: `db.cloud_offers.updateOne(${JSON.stringify(filter)}, { $set: ${JSON.stringify($set)} })` } };
+    querySpec: { lab: 'Document Partial Update ($set)', operation: 'updateOne ($set)', mongosh: `db.cloud_offers.updateOne(${JSON.stringify(filter)}, { $set: ${JSON.stringify($set)} })` } };
 }
 
 async function deleteOffer(store, project, offerId) {
   const filter = { project, offerId };
   const res = await store.cloud_offers.deleteOne(filter);
   return { deletedCount: res.deletedCount,
-    querySpec: { lab: 'Lab 1 (Dynamic Offer Delete)', operation: 'deleteOne', mongosh: `db.cloud_offers.deleteOne(${JSON.stringify(filter)})` } };
+    querySpec: { lab: 'Document Delete (deleteOne)', operation: 'deleteOne', mongosh: `db.cloud_offers.deleteOne(${JSON.stringify(filter)})` } };
 }
 
 module.exports = { FALLBACK_RATES, FALLBACK_OFFERS, fetchLiveRates, syncLiveOffers, listOffers, createOffer, updateOffer, deleteOffer };

@@ -62,7 +62,7 @@ async function searchResources(store, project, q = {}) {
   const totalMatched = await store.resources.countDocuments(filter);
 
   const mongosh = `db.resources.find(${JSON.stringify(filter)}, ${JSON.stringify(projection)}).sort(${JSON.stringify(sort)}).limit(${limit})`;
-  return { rows, totalMatched, querySpec: { lab: 'Lab 3', operation: 'find + projection + sort + limit', filter, projection, sort, limit, mongosh } };
+  return { rows, totalMatched, querySpec: { lab: 'Nested, Array, $elemMatch & Projection Query', operation: 'find + projection + sort + limit', filter, projection, sort, limit, mongosh } };
 }
 
 async function createResource(store, project, body) {
@@ -82,7 +82,7 @@ async function createResource(store, project, body) {
   if (type === 'snapshot') doc.ageDays = Number(body.ageDays ?? 10);
   try {
     const res = await store.resources.insertOne(doc);
-    return { insertedId: res.insertedId, doc, querySpec: { lab: 'Lab 1', operation: 'insertOne', mongosh: `db.resources.insertOne(${JSON.stringify(doc)})` } };
+    return { insertedId: res.insertedId, doc, querySpec: { lab: 'Document Create (CRUD)', operation: 'insertOne', mongosh: `db.resources.insertOne(${JSON.stringify(doc)})` } };
   } catch (e) {
     if (e.code === 11000) throw Object.assign(new Error(`Duplicate resourceId '${resourceId}' blocked by unique index uq_resource (E11000)`), { status: 409 });
     throw e;
@@ -92,7 +92,7 @@ async function createResource(store, project, body) {
 async function deleteResource(store, project, resourceId) {
   const filter = { project, resourceId };
   const res = await store.resources.deleteOne(filter);
-  return { deletedCount: res.deletedCount, querySpec: { lab: 'Lab 1', operation: 'deleteOne', mongosh: `db.resources.deleteOne(${JSON.stringify(filter)})` } };
+  return { deletedCount: res.deletedCount, querySpec: { lab: 'Document Delete (CRUD)', operation: 'deleteOne', mongosh: `db.resources.deleteOne(${JSON.stringify(filter)})` } };
 }
 
 async function updateResourceFull(store, project, resourceId, body) {
@@ -114,7 +114,7 @@ async function updateResourceFull(store, project, resourceId, body) {
   if (res.matchedCount === 0) throw Object.assign(new Error(`Resource '${resourceId}' not found`), { status: 404 });
   const resource = await store.resources.findOne(filter, { projection: { _id: 0 } });
   return { matchedCount: res.matchedCount, modifiedCount: res.modifiedCount, resource,
-    querySpec: { lab: 'Lab 1 & 4 (Dynamic Resource Update)', operation: 'updateOne ($set with dot notation)',
+    querySpec: { lab: 'Dot-Notation Partial Update ($set)', operation: 'updateOne ($set with dot notation)',
       mongosh: `db.resources.updateOne(${JSON.stringify(filter)}, { $set: ${JSON.stringify($set)} })` } };
 }
 
@@ -130,14 +130,14 @@ async function previewCleanup(store, project, body) {
   const filter = cleanupFilter(project, body);
   const projection = { _id: 0, resourceId: 1, type: 1, ageDays: 1, avgCpu7d: 1, attachedTo: 1 };
   const matches = await store.resources.find(filter, { projection }).toArray();
-  return { matches, count: matches.length, querySpec: { lab: 'Lab 1', operation: 'find (preview before deleteMany)', filter, mongosh: `db.resources.find(${JSON.stringify(filter)}, ${JSON.stringify(projection)})` } };
+  return { matches, count: matches.length, querySpec: { lab: 'Safe Bulk Cleanup (Preview-Before-Delete)', operation: 'find (preview before deleteMany)', filter, mongosh: `db.resources.find(${JSON.stringify(filter)}, ${JSON.stringify(projection)})` } };
 }
 
 async function executeCleanup(store, project, body) {
   const filter = cleanupFilter(project, body);
   const res = await store.resources.deleteMany(filter);
   const remaining = await store.resources.countDocuments({ project });
-  return { deletedCount: res.deletedCount, remaining, querySpec: { lab: 'Lab 1', operation: 'deleteMany', filter, mongosh: `db.resources.deleteMany(${JSON.stringify(filter)})` } };
+  return { deletedCount: res.deletedCount, remaining, querySpec: { lab: 'Safe Bulk Cleanup (Conditional Delete)', operation: 'deleteMany', filter, mongosh: `db.resources.deleteMany(${JSON.stringify(filter)})` } };
 }
 
 // ─── LAB 4: 1:1 Embedded Dot-Notation Update & M:N Junction Collection with Unique Compound Index ───
@@ -153,14 +153,14 @@ async function updateOwnerProfile(store, project, resourceId, body) {
   const res = await store.resources.updateOne(filter, { $set });
   const updated = await store.resources.findOne(filter, { projection: { _id: 0, resourceId: 1, ownerProfile: 1 } });
   return { matchedCount: res.matchedCount, modifiedCount: res.modifiedCount, resource: updated,
-    querySpec: { lab: 'Lab 4 (Activity A)', operation: 'updateOne with dot notation', mongosh: `db.resources.updateOne(${JSON.stringify(filter)}, { $set: ${JSON.stringify($set)} })` } };
+    querySpec: { lab: '1:1 Embedded Dot-Notation Update', operation: 'updateOne with dot notation', mongosh: `db.resources.updateOne(${JSON.stringify(filter)}, { $set: ${JSON.stringify($set)} })` } };
 }
 
 async function listPolicies(store) {
   const policies = await store.finops_policies.find({}, { projection: { _id: 0 } }).sort({ policyCode: 1 }).toArray();
   const assignments = await store.policy_assignments.find({}, { projection: { _id: 0 } }).sort({ quarter: -1, resourceId: 1 }).toArray();
   return { policies, assignments, totalAssignments: assignments.length,
-    querySpec: { lab: 'Lab 4 (Activity C & D)', operation: 'M:N junction collection with unique compound index (resourceId, policyCode, quarter)',
+    querySpec: { lab: 'M:N Junction & Unique Compound Index', operation: 'unique compound index (resourceId, policyCode, quarter)',
       mongosh: 'db.policy_assignments.createIndex({ resourceId: 1, policyCode: 1, quarter: 1 }, { unique: true })' } };
 }
 
@@ -174,7 +174,7 @@ async function assignPolicy(store, body, actor) {
   try {
     const res = await store.policy_assignments.insertOne(doc);
     return { insertedId: res.insertedId, assignment: doc,
-      querySpec: { lab: 'Lab 4 (Activity D)', operation: 'insertOne into M:N junction', mongosh: `db.policy_assignments.insertOne(${JSON.stringify(doc)})` } };
+      querySpec: { lab: 'M:N Junction Insert (Unique Key Enforced)', operation: 'insertOne into M:N junction', mongosh: `db.policy_assignments.insertOne(${JSON.stringify(doc)})` } };
   } catch (e) {
     if (e.code === 11000) {
       throw Object.assign(new Error(`E11000 duplicate key error on uq_res_policy_quarter: (${resourceId}, ${policyCode}, ${quarter}) already assigned!`), { status: 409, code: 11000 });
@@ -193,7 +193,7 @@ async function createPolicy(store, body) {
   try {
     const res = await store.finops_policies.insertOne(doc);
     return { insertedId: res.insertedId, policy: doc,
-      querySpec: { lab: 'Lab 1 & 4 (Policy Create)', operation: 'insertOne', mongosh: `db.finops_policies.insertOne(${JSON.stringify(doc)})` } };
+      querySpec: { lab: 'Policy Catalog Create (Unique Index)', operation: 'insertOne', mongosh: `db.finops_policies.insertOne(${JSON.stringify(doc)})` } };
   } catch (e) {
     if (e.code === 11000) throw Object.assign(new Error(`Duplicate policyCode '${policyCode}' blocked by unique index uq_policy_code (E11000)`), { status: 409, code: 11000 });
     throw e;
@@ -211,14 +211,14 @@ async function updatePolicy(store, policyCode, body) {
   if (res.matchedCount === 0) throw Object.assign(new Error(`Policy '${policyCode}' not found`), { status: 404 });
   const policy = await store.finops_policies.findOne(filter, { projection: { _id: 0 } });
   return { matchedCount: res.matchedCount, modifiedCount: res.modifiedCount, policy,
-    querySpec: { lab: 'Lab 1 & 4 (Policy Update)', operation: 'updateOne ($set)', mongosh: `db.finops_policies.updateOne(${JSON.stringify(filter)}, { $set: ${JSON.stringify($set)} })` } };
+    querySpec: { lab: 'Policy Catalog Update ($set)', operation: 'updateOne ($set)', mongosh: `db.finops_policies.updateOne(${JSON.stringify(filter)}, { $set: ${JSON.stringify($set)} })` } };
 }
 
 async function deletePolicy(store, policyCode) {
   const res = await store.finops_policies.deleteOne({ policyCode });
   const unlinked = await store.policy_assignments.deleteMany({ policyCode });
   return { deletedCount: res.deletedCount, unlinkedAssignments: unlinked.deletedCount,
-    querySpec: { lab: 'Lab 1 & 4 (Policy Delete + Cascade)', operation: 'deleteOne + deleteMany',
+    querySpec: { lab: 'Policy Delete & Referential Cleanup', operation: 'deleteOne + deleteMany',
       mongosh: `db.finops_policies.deleteOne({ policyCode: "${policyCode}" }); db.policy_assignments.deleteMany({ policyCode: "${policyCode}" })` } };
 }
 
@@ -226,7 +226,7 @@ async function unassignPolicy(store, body) {
   const filter = { resourceId: String(body.resourceId || ''), policyCode: String(body.policyCode || ''), quarter: String(body.quarter || '') };
   const res = await store.policy_assignments.deleteOne(filter);
   return { deletedCount: res.deletedCount,
-    querySpec: { lab: 'Lab 1 & 4 (Unassign M:N Link)', operation: 'deleteOne', mongosh: `db.policy_assignments.deleteOne(${JSON.stringify(filter)})` } };
+    querySpec: { lab: 'M:N Junction Unlink', operation: 'deleteOne', mongosh: `db.policy_assignments.deleteOne(${JSON.stringify(filter)})` } };
 }
 
 // ─── LAB 5: Bucket Pattern, Computed Pattern, Subset Pattern, Denormalization ───
@@ -243,13 +243,13 @@ async function recordMetricReading(store, body) {
     await store.metric_buckets.updateOne(filter, update);
     const bucket = await store.metric_buckets.findOne(filter, { projection: { _id: 0 } });
     return { rolledOver: false, bucket,
-      querySpec: { lab: 'Lab 5 (Bucket Pattern)', operation: 'updateOne ($push + $inc)', mongosh: `db.metric_buckets.updateOne(${JSON.stringify(filter)}, ${JSON.stringify(update)})` } };
+      querySpec: { lab: 'Bucket Schema Pattern ($push + $inc)', operation: 'updateOne ($push + $inc)', mongosh: `db.metric_buckets.updateOne(${JSON.stringify(filter)}, ${JSON.stringify(update)})` } };
   }
   const nextNo = latest ? latest.bucketNo + 1 : 1;
   const newBucket = { resourceId, day, bucketNo: nextNo, readings: [reading], count: 1 };
   await store.metric_buckets.insertOne(newBucket);
   return { rolledOver: !!latest, bucket: newBucket,
-    querySpec: { lab: 'Lab 5 (Bucket Pattern Rollover)', operation: 'insertOne (new bucket after reaching capacity 5)', mongosh: `db.metric_buckets.insertOne(${JSON.stringify(newBucket)})` } };
+    querySpec: { lab: 'Bucket Schema Pattern (Capacity Rollover)', operation: 'insertOne (new bucket after reaching capacity 5)', mongosh: `db.metric_buckets.insertOne(${JSON.stringify(newBucket)})` } };
 }
 
 async function getPatternsSummary(store, project) {
@@ -283,7 +283,7 @@ async function allocateBudgetReserve(store, project, body) {
   const update = { $inc: { availableReserve: -amount, allocatedTotal: amount } };
   const res = await store.budgets.updateOne(filter, update);
   const budget = await store.budgets.findOne({ project }, { projection: { _id: 0 } });
-  const querySpec = { lab: 'Lab 10 (Atomic $inc + $gte Guard)', operation: 'updateOne conditional atomic deduction',
+  const querySpec = { lab: 'Atomic $inc + Conditional $gte Guard', operation: 'updateOne conditional atomic deduction',
     mongosh: `db.budgets.updateOne(${JSON.stringify(filter)}, ${JSON.stringify(update)})` };
   if (res.matchedCount === 0) {
     throw Object.assign(new Error(`Insufficient reserve: requested $${amount}, available $${budget ? budget.availableReserve : 0} (matchedCount: 0 — negative balance prevented atomically)`), { status: 409, budget, querySpec });
@@ -299,7 +299,7 @@ async function topUpBudgetReserve(store, project, body) {
   const res = await store.budgets.updateOne(filter, update);
   const budget = await store.budgets.findOne({ project }, { projection: { _id: 0 } });
   return { matchedCount: res.matchedCount, modifiedCount: res.modifiedCount, budget,
-    querySpec: { lab: 'Lab 10 (Atomic $inc Top-Up)', operation: 'updateOne ($inc)', mongosh: `db.budgets.updateOne(${JSON.stringify(filter)}, ${JSON.stringify(update)})` } };
+    querySpec: { lab: 'Atomic Single-Document $inc', operation: 'updateOne ($inc)', mongosh: `db.budgets.updateOne(${JSON.stringify(filter)}, ${JSON.stringify(update)})` } };
 }
 
 async function updateBudgetOCC(store, project, body) {
@@ -310,12 +310,12 @@ async function updateBudgetOCC(store, project, body) {
   if (body.alertThreshold !== undefined && body.alertThreshold !== '') $set.alertThreshold = Number(body.alertThreshold);
   if (!Object.keys($set).length) throw Object.assign(new Error('Provide monthlyBudget or alertThreshold'), { status: 400 });
 
-  // Lab 10 Task 4: Optimistic Concurrency Control — filter checks expectedVersion and increments version atomically!
+  // Optimistic Concurrency Control — filter checks expectedVersion and increments version atomically!
   const filter = { project, version: expectedVersion };
   const update = { $set, $inc: { version: 1 } };
   const res = await store.budgets.updateOne(filter, update);
   const current = await store.budgets.findOne({ project }, { projection: { _id: 0 } });
-  const querySpec = { lab: 'Lab 10 (Optimistic Concurrency Control)', operation: 'updateOne with version check',
+  const querySpec = { lab: 'Optimistic Concurrency Control (OCC)', operation: 'updateOne with version check',
     mongosh: `db.budgets.updateOne(${JSON.stringify(filter)}, ${JSON.stringify(update)})` };
   if (res.matchedCount === 0) {
     throw Object.assign(new Error(`OCC Conflict (409): expected version ${expectedVersion}, but document is at version ${current ? current.version : '?'}. Re-read and retry!`), { status: 409, current, querySpec });
@@ -347,7 +347,7 @@ async function clusterInfo(store, project, readPref = 'primary') {
       analyticsReads: 'AP-leaning option — readPreference: "secondaryPreferred" trades brief oplog replication lag (eventual consistency) for read scaling',
       majorityVotes: '2 of 3 voting members (4th member port 27020 is hidden, non-voting, delayed 120s)',
     },
-    querySpec: { lab: 'Lab 11 (CAP & Read Preferences)', operation: `find().readPref("${pref}")`,
+    querySpec: { lab: 'Replica Set Read Preferences & CAP Theorem', operation: `find().readPref("${pref}")`,
       mongosh: `db.budgets.find({ project: "${project}" }).readPref("${pref}")` },
   };
 }
